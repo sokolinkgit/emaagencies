@@ -16,16 +16,17 @@ document.querySelectorAll('[data-filter]').forEach(button => button.addEventList
     item.setAttribute('aria-pressed', String(item === button));
   });
   document.querySelectorAll('.product').forEach(product => {
-    product.hidden = button.dataset.filter !== 'all' && button.dataset.filter !== product.dataset.category;
+    const categories = (product.dataset.category || '').split(/\s+/);
+    product.hidden = button.dataset.filter !== 'all' && !categories.includes(button.dataset.filter);
   });
   const visibleCount = document.querySelectorAll('.product:not([hidden])').length;
-  document.querySelector('#product-count').textContent = `SHOWING ${visibleCount} PRODUCTS`;
+  document.querySelector('#product-count').textContent = `SHOWING ${visibleCount} ${visibleCount === 1 ? 'PRODUCT' : 'PRODUCTS'}`;
 }));
 document.querySelectorAll('[data-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.classList.contains('selected'))));
 const slides = [
-  { image: 'assets/catalog/navy-scrubs.jpg', alt: 'Navy medical scrub set — illustrative product photo', kicker: 'THE EVERYDAY ESSENTIAL', title: 'Made to move with you.' },
-  { image: 'assets/catalog/doctor-coat.jpg', alt: 'White laboratory coat — illustrative product photo', kicker: 'CONFIDENCE IN EVERY DETAIL', title: 'Professional. Practical. You.' },
-  { image: 'assets/catalog/clogs.jpg', alt: 'Navy medical clogs displayed without a model', kicker: 'FOR EVERY STEP OF YOUR SHIFT', title: 'Your next pair, covered.' }
+  { image: 'products/WhatsApp%20Image%202026-11-26%20at%2018.38.19%20(1).jpeg', alt: 'Maroon Heartbeat Scrub Set from EMA Agencies', kicker: 'THE EVERYDAY ESSENTIAL', title: 'Made to move with you.' },
+  { image: 'products/WhatsApp%20Image%202026-11-26%20at%2018.45.47%20(1).jpeg', alt: 'Unisex White Doctor’s Lab Coats from EMA Agencies', kicker: 'CONFIDENCE IN EVERY DETAIL', title: 'Professional. Practical. You.' },
+  { image: 'products/WhatsApp%20Image%202026-11-26%20at%2018.38.19.jpeg', alt: 'Reflective Heavy-Duty Work Overalls from EMA Agencies', kicker: 'BUILT FOR EVERY WORKPLACE', title: 'Medical, clinical & safety wear.' }
 ];
 let slideIndex = 0;
 function nextSlide() {
@@ -45,7 +46,7 @@ if (!reducedMotion) setInterval(() => { if (!document.hidden && !document.queryS
 const reviewInfo = [
   { label: 'CUSTOMER REVIEWS', title: 'Real words belong here.', text: 'Verified customer feedback will appear here once it is available. We don’t make up reviews.' },
   { label: 'ALREADY SHOPPED WITH EMA?', title: 'How was your experience?', text: 'Tell us about your fit, your order and your delivery. Share your honest feedback with us on WhatsApp.' },
-  { label: 'SHOP WITH CLARITY', title: 'Ask before you order.', text: 'Get current product photos, sizing help, prices and delivery details directly from our team.' },
+  { label: 'SHOP WITH CLARITY', title: 'Ask before you order.', text: 'Get sizing help, tailored quotes and delivery details directly from our team.' },
   { label: 'GOOGLE VERIFICATION', title: 'Authenticity comes first.', text: 'No Google rating is claimed here. Verified Google reviews need an authentic business listing and customer feedback.' },
   { label: 'CHOOSING YOUR FIT', title: 'Let’s get the details right.', text: 'Message us with your preferred style and size. We’ll help you check available options before ordering.' },
   { label: 'ORDERING FOR A TEAM?', title: 'A little planning goes a long way.', text: 'Share your team size and the items you need. Ask us for a tailored bulk quote and delivery details.' }
