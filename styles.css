@@ -19,6 +19,9 @@ body{background:#fff}.announcement{background:var(--orange);font-weight:600;font
 .product-image.fit-center img{object-fit:cover;object-position:center}
 .product-image.fit-contain{background:#ffffff}
 .product-image.fit-contain img{object-fit:contain;object-position:center;padding:6px}
+.product-image.fit-crop-screenshot{background:#ffffff}
+.product-image.fit-crop-screenshot img:not([data-fallback-applied]){position:absolute;top:-21.6%;left:50%;transform:translateX(-50%);height:145.5%;width:auto;max-width:none;object-fit:fill;padding:0}
+.product-image.fit-crop-screenshot:hover img:not([data-fallback-applied]){transform:translateX(-50%) scale(1.05)}
 .product-bottom{margin-top:auto;padding-top:4px;display:block}
 .product-bottom>a.product-order{padding:13px 14px;font-size:11px;letter-spacing:.2px}
 @media(max-width:760px){.product-bottom>a.product-order{font-size:10px;padding:10px 8px;gap:5px}}
