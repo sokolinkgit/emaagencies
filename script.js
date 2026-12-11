@@ -10,19 +10,8 @@ nav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
   nav.classList.remove('open'); menu.setAttribute('aria-expanded', 'false');
   menu.setAttribute('aria-label', 'Open navigation'); menu.textContent = '☰';
 }));
-document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => {
-  document.querySelectorAll('[data-filter]').forEach(item => {
-    item.classList.toggle('selected', item === button);
-    item.setAttribute('aria-pressed', String(item === button));
-  });
-  document.querySelectorAll('.product').forEach(product => {
-    const categories = (product.dataset.category || '').split(/\s+/);
-    product.hidden = button.dataset.filter !== 'all' && !categories.includes(button.dataset.filter);
-  });
-  const visibleCount = document.querySelectorAll('.product:not([hidden])').length;
-  document.querySelector('#product-count').textContent = `SHOWING ${visibleCount} ${visibleCount === 1 ? 'PRODUCT' : 'PRODUCTS'}`;
-}));
-document.querySelectorAll('[data-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.classList.contains('selected'))));
+// Collection filtering and rendering live in store.js so newly created or
+// edited products remain filterable. See window.EMA.
 const slides = [
   { image: 'products/WhatsApp%20Image%202026-11-26%20at%2018.38.19%20(1).jpeg', alt: 'Maroon Heartbeat Scrub Set from EMA Agencies', kicker: 'THE EVERYDAY ESSENTIAL', title: 'Made to move with you.' },
   { image: 'products/WhatsApp%20Image%202026-11-26%20at%2018.45.47%20(1).jpeg', alt: 'Unisex White Doctor’s Lab Coats from EMA Agencies', kicker: 'CONFIDENCE IN EVERY DETAIL', title: 'Professional. Practical. You.' },
@@ -100,7 +89,11 @@ function showProductPlaceholder(image) {
   image.src = 'assets/photo-unavailable.svg';
   image.alt = 'Product photo unavailable. Request current photos on WhatsApp.';
 }
+// Delegated so product cards rendered later by store.js are covered too.
+document.addEventListener('error', event => {
+  const image = event.target;
+  if (image instanceof HTMLImageElement && image.closest('main')) showProductPlaceholder(image);
+}, true);
 document.querySelectorAll('main img').forEach(image => {
-  image.addEventListener('error', () => showProductPlaceholder(image));
   if (image.complete && image.naturalWidth === 0) showProductPlaceholder(image);
 });
