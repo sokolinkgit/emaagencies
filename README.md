@@ -12,7 +12,15 @@ products-data.js    bundled catalogue (offline fallback / first paint)
 store.js            catalogue store: Supabase RPC client, cards, filters
 admin.js            password sign in, product CRUD, log out
 supabase/schema.sql the entire database: tables, RLS, auth + CRUD functions, seed
+christmas.css       festive Christmas decorative layer (additive styles only)
+christmas.js        builds the decorations: frame, garlands, ornaments, snow, lights
 ```
+
+The Christmas decoration layer is purely additive: `christmas.js` appends
+aria-hidden ornament clusters to the outer page margins, section edges and
+corners (never over photos, text, buttons, navigation or forms) and disables
+itself for `prefers-reduced-motion`. Remove the two `<link>`/`<script>` tags in
+`index.html` to return to the undecorated site.
 
 ---
 
