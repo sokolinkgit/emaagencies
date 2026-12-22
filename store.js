@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EMA Agencies — catalogue store
+   Profound Clad — boutique catalogue store
    Renders the collection from Supabase (via RPCs) and falls back to the
    bundled seed catalogue whenever the network or the database is unavailable.
    No build step, no external libraries: plain fetch against PostgREST.
@@ -9,22 +9,21 @@
 
   var SUPABASE_URL = 'https://egwzpwjsvzadfpuybwui.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_WNE4J_MKPa_kf6tlN2S7cw_bzxtKJGe';
-  var TOKEN_KEY = 'ema_admin_token';
-  var WHATSAPP = 'https://wa.me/254721634476?text=';
+  var TOKEN_KEY = 'profound_admin_token';
+  var WHATSAPP = 'https://wa.me/254722583659?text=';
   var FITS = ['fit-top', 'fit-center', 'fit-contain', 'fit-crop-screenshot'];
   var FILTERS = [
-    { key: 'scrubs', label: 'Medical wear', categoryLabel: 'MEDICAL WEAR & UNIFORMS' },
-    { key: 'coats', label: 'Lab coats', categoryLabel: 'LAB COATS & DUSTCOATS' },
-    { key: 'ppe', label: 'PPE', categoryLabel: 'PPE & PROTECTIVE WEAR' },
-    { key: 'footwear', label: 'Footwear', categoryLabel: 'MEDICAL FOOTWEAR' },
-    { key: 'school', label: 'School uniforms', categoryLabel: 'SCHOOL UNIFORMS' },
-    { key: 'graduation', label: 'Graduation sashes', categoryLabel: 'GRADUATION SASHES & STOLES' }
+    { key: 'clothes', label: 'Clothes', categoryLabel: 'CLOTHES' },
+    { key: 'bags', label: 'Bags', categoryLabel: 'BAGS' },
+    { key: 'jewellery', label: 'Jewellery', categoryLabel: 'JEWELLERY' },
+    { key: 'shoes', label: 'Shoes', categoryLabel: 'SHOES' }
   ];
+  var NEW_CATEGORIES = ['clothes', 'bags', 'jewellery', 'shoes'];
   var WHATSAPP_ICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-12.8 7.4L3 20l1.1-4.2A8.5 8.5 0 1 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7c-2 2 2 7 5 8 3 1 4-2 2-3l-1-1-1 2c-2-1-3-2-4-4l1-1z" fill="currentColor"/></svg>';
 
-  var seed = Array.isArray(window.EMA_SEED_PRODUCTS) ? window.EMA_SEED_PRODUCTS : [];
-  var products = seed.map(normalize);
+  var seed = Array.isArray(window.PC_SEED_PRODUCTS) ? window.PC_SEED_PRODUCTS : [];
+  var products = seed.map(normalize).filter(isBoutiqueProduct);
   var token = readToken();
   var live = false;
   var currentFilter = 'all';
@@ -66,10 +65,17 @@
       tag: String(product.tag || ''),
       image_url: String(product.image_url || ''),
       image_fit: FITS.indexOf(product.image_fit) > -1 ? product.image_fit : 'fit-top',
-      note: String(product.note || 'Sizes & availability on request'),
+      note: String(product.note || 'WhatsApp to confirm size & availability'),
       sort_order: isFinite(sortOrder) ? sortOrder : (index + 1) * 10,
       is_active: product.is_active !== false
     };
+  }
+
+  /* Legacy rows from the previous ownership (medical categories) stay hidden
+       if they still exist in the database; supabase/cutover-profound-clad.sql
+       deletes them for good. New boutique pieces always carry a new category. */
+  function isBoutiqueProduct(product) {
+    return product.category.some(function (c) { return NEW_CATEGORIES.indexOf(c) > -1; });
   }
 
   /* ------------------------------------------------------------- rest client */
@@ -114,14 +120,14 @@
   function load() {
     return rpc('list_products', { p_token: token || null }).then(function (data) {
       if (!Array.isArray(data)) throw new Error('Unexpected catalogue response.');
-      products = data.map(normalize);
+      products = data.map(normalize).filter(isBoutiqueProduct);
       live = true;
       render();
       emit('loaded', { live: true });
       return products;
     }).catch(function (error) {
       live = false;
-      if (!products.length) products = seed.map(normalize);
+      if (!products.length) products = seed.map(normalize).filter(isBoutiqueProduct);
       render();
       emit('loaded', { live: false, error: error });
       return products;
@@ -130,9 +136,9 @@
 
   /* -------------------------------------------------------------- rendering */
   function quoteUrl(product) {
-    var message = 'Hi EMA Agencies! I would like to request a quote for ' + product.name +
-      ' (' + product.code + '). Please share available sizes/colours, branding options and delivery details.' +
-      ' My size: __. Quantity: __. Delivery location: __.';
+    var message = 'Hi Profound Clad! I would love to order this piece: ' + product.name +
+      ' (' + product.code + '). Please confirm the price, available sizes/colours and how I can get it.' +
+      ' My size: __. Colour: __. Delivery/pick-up: __.';
     return WHATSAPP + encodeURIComponent(message);
   }
 
@@ -152,13 +158,13 @@
     imageLink.href = quoteUrl(product);
     imageLink.target = '_blank';
     imageLink.rel = 'noopener';
-    imageLink.setAttribute('aria-label', 'Request quote for ' + product.name);
+    imageLink.setAttribute('aria-label', 'Order on WhatsApp: ' + product.name);
 
     if (product.tag) imageLink.appendChild(el('span', 'product-tag', product.tag));
 
     var img = document.createElement('img');
     img.src = product.image_url || 'assets/photo-unavailable.svg';
-    img.alt = product.name + ' — EMA Agencies';
+    img.alt = product.name + ' — Profound Clad';
     img.loading = 'lazy';
     imageLink.appendChild(img);
     imageLink.appendChild(el('span', 'product-arrow', '↗'));
@@ -173,9 +179,9 @@
     order.href = quoteUrl(product);
     order.target = '_blank';
     order.rel = 'noopener';
-    order.setAttribute('aria-label', 'Request quote for ' + product.name);
+    order.setAttribute('aria-label', 'Order on WhatsApp: ' + product.name);
     order.innerHTML = WHATSAPP_ICON;
-    order.appendChild(document.createTextNode('Request Quote'));
+    order.appendChild(document.createTextNode('Order on WhatsApp'));
     order.appendChild(el('span', '', '↗'));
     bottom.appendChild(order);
     info.appendChild(bottom);
@@ -219,9 +225,18 @@
     if (emptyTarget) {
       emptyTarget.hidden = visible.length > 0;
       if (!visible.length) {
-        emptyTarget.textContent = isAdminView
-          ? 'No products here yet. Use “Add product” to create one.'
-          : 'No products in this category right now. Please check back soon.';
+        var emptyText = document.getElementById('collection-empty-text') || emptyTarget;
+        var emptyTitle = document.getElementById('collection-empty-title');
+        if (isAdminView) {
+          emptyText.textContent = 'No products here yet. Use “+ Add product” above to create one — it appears on the boutique instantly.';
+          if (emptyTitle) emptyTitle.textContent = 'The rail is empty — for now.';
+        } else if (!products.length) {
+          emptyText.textContent = 'New pieces are on their way to Thika Town. Call or WhatsApp 0722 583 659 and tell us what you are looking for — we will help you find it.';
+          if (emptyTitle) emptyTitle.textContent = 'The rail is being dressed…';
+        } else {
+          emptyText.textContent = 'Nothing here just yet in this category — new pieces land all the time. WhatsApp 0722 583 659 to ask what is in store today.';
+          if (emptyTitle) emptyTitle.textContent = 'Nothing here just yet…';
+        }
       }
     }
 
@@ -284,10 +299,11 @@
   }
 
   /* ------------------------------------------------------------------ public */
-  window.EMA = {
+  window.PC = {
     rpc: rpc,
     load: load,
     render: render,
+    setFilter: function (key) { currentFilter = key || 'all'; render(); },
     normalize: normalize,
     on: on,
     emit: emit,
@@ -308,7 +324,7 @@
       emit('auth', { signedIn: !!token });
       return token;
     },
-    clearToken: function () { return window.EMA.setToken(''); }
+    clearToken: function () { return window.PC.setToken(''); }
   };
 
   function isAdmin() { return !!token; }
