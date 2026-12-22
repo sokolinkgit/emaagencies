@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EMA Agencies — admin mode
+   Profound Clad — admin mode
    Password-only sign in. Once signed in the site looks exactly like the
    public storefront, with add / edit / delete controls on the collection
    and a floating "log out" pill.
@@ -7,8 +7,8 @@
 (function () {
   'use strict';
 
-  var EMA = window.EMA;
-  if (!EMA) return;
+  var PC = window.PC;
+  if (!PC) return;
 
   var adminOpen = document.getElementById('admin-open');
   var adminBar = document.getElementById('admin-bar');
@@ -119,7 +119,7 @@
   function friendlyError(error) {
     var message = (error && error.message) || 'Something went wrong. Please try again.';
     if (/could not find the function|schema cache|function .* does not exist/i.test(message)) {
-      return 'The admin database is not set up yet. Run supabase/schema.sql in your Supabase SQL editor, then reload this page.';
+      return 'The admin database is not set up yet. Run supabase/schema.sql in your Supabase SQL editor (existing shops: supabase/cutover-profound-clad.sql), then reload this page.';
     }
     return message;
   }
@@ -129,7 +129,7 @@
   }
 
   function handleSessionError(error) {
-    EMA.clearToken();
+    PC.clearToken();
     syncChrome();
     showError(loginError, 'Your admin session expired. Please sign in again.');
     openDialog(loginDialog);
@@ -138,7 +138,7 @@
 
   /* --------------------------------------------------------------- chrome */
   function syncChrome() {
-    var signedIn = EMA.isAdmin();
+    var signedIn = PC.isAdmin();
 
     if (adminBar) adminBar.hidden = !signedIn;
     if (addBtn) addBtn.hidden = !signedIn;
@@ -147,7 +147,7 @@
       adminOpen.setAttribute('aria-label', signedIn ? 'Admin — signed in' : 'Admin sign in');
       adminOpen.title = signedIn ? 'Signed in as admin' : 'Admin sign in';
     }
-    if (offlineNote) offlineNote.hidden = !signedIn || EMA.isLive();
+    if (offlineNote) offlineNote.hidden = !signedIn || PC.isLive();
     document.body.classList.toggle('admin-mode', signedIn);
   }
 
@@ -166,10 +166,10 @@
 
   if (adminOpen) {
     adminOpen.addEventListener('click', function () {
-      if (EMA.isAdmin()) {
+      if (PC.isAdmin()) {
         var collection = document.getElementById('collection');
-        if (collection) collection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        EMA.toast('You are signed in. Use “Add product” to create a listing.', 'info');
+        if (collection && typeof collection.scrollIntoView === 'function') collection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        PC.toast('You are signed in. Use “Add product” to create a listing.', 'info');
       } else {
         openLogin();
       }
@@ -202,16 +202,16 @@
       busy = true;
       setBusy(loginSubmit, true, 'Checking…');
 
-      EMA.rpc('admin_login', { p_password: password }).then(function (result) {
+      PC.rpc('admin_login', { p_password: password }).then(function (result) {
         if (!result || result.ok !== true) {
           throw new Error((result && result.error) || 'Incorrect password.');
         }
-        EMA.setToken(result.token);
+        PC.setToken(result.token);
         if (passwordInput) passwordInput.value = '';
         syncChrome();
         closeDialog(loginDialog);
-        EMA.toast('Signed in as admin. Edit or add products below.', 'success');
-        return EMA.load().then(syncChrome);
+        PC.toast('Signed in as admin. Edit or add products below.', 'success');
+        return PC.load().then(syncChrome);
       }).catch(function (error) {
         showError(loginError, friendlyError(error));
         if (passwordInput) passwordInput.focus();
@@ -225,44 +225,33 @@
 
   if (logoutBtn) {
     logoutBtn.addEventListener('click', function () {
-      var token = EMA.getToken();
-      EMA.clearToken();
+      var token = PC.getToken();
+      PC.clearToken();
       closeDialog(productDialog);
       closeDialog(confirmDialog);
       syncChrome();
-      EMA.render();
-      EMA.toast('Logged out of admin.', 'info');
-      if (token) EMA.rpc('admin_logout', { p_token: token }).catch(function () { /* already signed out locally */ });
-      EMA.load();
+      PC.render();
+      PC.toast('Logged out of admin.', 'info');
+      if (token) PC.rpc('admin_logout', { p_token: token }).catch(function () { /* already signed out locally */ });
+      PC.load();
     });
   }
 
   /* ------------------------------------------------------------- image picker */
   // Photos that ship with the site and are handy for new listings.
-  var STOCK_PHOTOS = [
-    'assets/catalog/burgundy-scrubs.jpg',
-    'assets/catalog/clinical-tunic.jpg',
-    'assets/catalog/clogs.jpg',
-    'assets/catalog/coverall.jpg',
-    'assets/catalog/doctor-coat.jpg',
-    'assets/catalog/gown.jpg',
-    'assets/catalog/navy-scrubs.jpg',
-    'assets/catalog/short-coat.jpg',
-    'assets/catalog/teal-scrubs.jpg',
-    'assets/catalog/white-shoes.jpg'
-  ];
+  var STOCK_PHOTOS = []; // No bundled photos — admin products use uploaded photo URLs.
 
   function buildImageOptions() {
     if (!fields.imagePick) return;
     var seen = {};
     var urls = [];
-    EMA.getProducts().forEach(function (product) {
+    PC.getProducts().forEach(function (product) {
       if (product.image_url && !seen[product.image_url]) {
         seen[product.image_url] = true;
         urls.push(product.image_url);
       }
     });
-    (window.EMA_SEED_PRODUCTS || []).forEach(function (product) {
+    (window.PC_SEED_PRODUCTS || []).forEach(function (product) {
       if (product.image_url && !seen[product.image_url]) {
         seen[product.image_url] = true;
         urls.push(product.image_url);
@@ -295,8 +284,8 @@
   function buildCategoryLabelOptions() {
     if (!fields.labelOptions) return;
     var labels = {};
-    EMA.FILTERS.forEach(function (filter) { labels[filter.categoryLabel] = true; });
-    EMA.getProducts().forEach(function (product) {
+    PC.FILTERS.forEach(function (filter) { labels[filter.categoryLabel] = true; });
+    PC.getProducts().forEach(function (product) {
       if (product.category_label) labels[product.category_label] = true;
     });
     fields.labelOptions.replaceChildren();
@@ -309,15 +298,15 @@
 
   function nextCode() {
     var highest = 0;
-    EMA.getProducts().forEach(function (product) {
-      var match = /^EMA-(\d+)$/i.exec(product.code || '');
+    PC.getProducts().forEach(function (product) {
+      var match = /^PC-(\d+)$/i.exec(product.code || '');
       if (match) highest = Math.max(highest, parseInt(match[1], 10));
     });
-    return 'EMA-' + String(highest + 1).padStart(3, '0');
+    return 'PC-' + String(highest + 1).padStart(3, '0');
   }
 
   function nextSortOrder() {
-    return EMA.getProducts().reduce(function (max, product) {
+    return PC.getProducts().reduce(function (max, product) {
       return Math.max(max, Number(product.sort_order) || 0);
     }, 0) + 1;
   }
@@ -339,7 +328,7 @@
     fields.categories.forEach(function (box) { box.checked = false; });
     fields.code.value = nextCode();
     fields.sortOrder.value = String(nextSortOrder());
-    fields.note.value = 'Sizes & availability on request';
+    fields.note.value = 'WhatsApp to confirm size & availability';
     fields.isActive.checked = true;
     fields.imageFit.value = 'fit-top';
     updatePreview();
@@ -363,7 +352,7 @@
   }
 
   function openCreate() {
-    if (!EMA.isAdmin()) { openLogin(); return; }
+    if (!PC.isAdmin()) { openLogin(); return; }
     editingId = null;
     buildImageOptions();
     buildCategoryLabelOptions();
@@ -377,9 +366,9 @@
   }
 
   function openEdit(id) {
-    if (!EMA.isAdmin()) { openLogin(); return; }
-    var product = EMA.getProducts().filter(function (item) { return item.id === id; })[0];
-    if (!product) { EMA.toast('That product could not be found. Refresh and try again.', 'error'); return; }
+    if (!PC.isAdmin()) { openLogin(); return; }
+    var product = PC.getProducts().filter(function (item) { return item.id === id; })[0];
+    if (!product) { PC.toast('That product could not be found. Refresh and try again.', 'error'); return; }
     editingId = id;
     buildImageOptions();
     buildCategoryLabelOptions();
@@ -436,7 +425,7 @@
       tag: fields.tag.value.trim(),
       image_url: fields.imageUrl.value.trim(),
       image_fit: fields.imageFit.value,
-      note: fields.note.value.trim() || 'Sizes & availability on request',
+      note: fields.note.value.trim() || 'WhatsApp to confirm size & availability',
       sort_order: isNaN(sort) ? 100 : sort,
       is_active: !!fields.isActive.checked
     };
@@ -450,26 +439,26 @@
       var payload = readForm();
       clearError(productError);
 
-      if (!payload.code) { showError(productError, 'Add a product code, for example EMA-045.'); fields.code.focus(); return; }
+      if (!payload.code) { showError(productError, 'Add a product code, for example PC-001.'); fields.code.focus(); return; }
       if (!payload.name) { showError(productError, 'Add a product name.'); fields.name.focus(); return; }
       if (!payload.category.length) { showError(productError, 'Choose at least one collection category.'); return; }
-      if (!payload.category_label) { showError(productError, 'Add a category label, for example MEDICAL WEAR & UNIFORMS.'); fields.categoryLabel.focus(); return; }
+      if (!payload.category_label) { showError(productError, 'Add a category label, for example CLOTHES.'); fields.categoryLabel.focus(); return; }
       if (!payload.image_url) { showError(productError, 'Add an image URL, or choose an existing photo.'); fields.imageUrl.focus(); return; }
 
       busy = true;
       setBusy(productSubmit, true, editingId ? 'Saving…' : 'Publishing…');
 
       var request = editingId
-        ? EMA.rpc('admin_update_product', { p_token: EMA.getToken(), p_id: editingId, p_product: payload })
-        : EMA.rpc('admin_create_product', { p_token: EMA.getToken(), p_product: payload });
+        ? PC.rpc('admin_update_product', { p_token: PC.getToken(), p_id: editingId, p_product: payload })
+        : PC.rpc('admin_create_product', { p_token: PC.getToken(), p_product: payload });
 
       request.then(function () {
         var wasEditing = !!editingId;
         closeDialog(productDialog);
         editingId = null;
-        return EMA.load().then(function () {
+        return PC.load().then(function () {
           syncChrome();
-          EMA.toast(wasEditing ? 'Product updated.' : 'Product published to the collection.', 'success');
+          PC.toast(wasEditing ? 'Product updated.' : 'Product published to the collection.', 'success');
         });
       }).catch(function (error) {
         if (isSessionError(error)) handleSessionError(error);
@@ -506,56 +495,56 @@
 
   var deleting = false;
 
-  EMA.on('delete-product', function (id) {
-    if (!EMA.isAdmin()) { openLogin(); return; }
+  PC.on('delete-product', function (id) {
+    if (!PC.isAdmin()) { openLogin(); return; }
     if (deleting) return;
-    var product = EMA.getProducts().filter(function (item) { return item.id === id; })[0];
+    var product = PC.getProducts().filter(function (item) { return item.id === id; })[0];
     if (!product) return;
 
     askConfirm('Delete “' + product.name + '” (' + product.code + ')? This cannot be undone.', function () {
       deleting = true;
-      EMA.rpc('admin_delete_product', { p_token: EMA.getToken(), p_id: id }).then(function () {
-        return EMA.load().then(function () {
+      PC.rpc('admin_delete_product', { p_token: PC.getToken(), p_id: id }).then(function () {
+        return PC.load().then(function () {
           syncChrome();
-          EMA.toast('“' + product.name + '” was deleted.', 'success');
+          PC.toast('“' + product.name + '” was deleted.', 'success');
         });
       }).catch(function (error) {
         if (isSessionError(error)) handleSessionError(error);
-        else EMA.toast(friendlyError(error), 'error');
+        else PC.toast(friendlyError(error), 'error');
       }).finally(function () {
         deleting = false;
       });
     });
   });
 
-  EMA.on('edit-product', openEdit);
+  PC.on('edit-product', openEdit);
 
-  EMA.on('loaded', function () {
+  PC.on('loaded', function () {
     syncChrome();
-    if (EMA.isAdmin()) {
+    if (PC.isAdmin()) {
       buildImageOptions();
       buildCategoryLabelOptions();
     }
   });
 
-  EMA.on('auth', function () {
+  PC.on('auth', function () {
     syncChrome();
-    EMA.render();
+    PC.render();
   });
 
   /* ---------------------------------------------------------- initial state */
   syncChrome();
 
-  if (EMA.isAdmin()) {
-    EMA.rpc('admin_session', { p_token: EMA.getToken() }).then(function (result) {
+  if (PC.isAdmin()) {
+    PC.rpc('admin_session', { p_token: PC.getToken() }).then(function (result) {
       if (!result || !result.valid) {
-        EMA.clearToken();
+        PC.clearToken();
         syncChrome();
-        EMA.render();
-        EMA.toast('Your admin session ended. Sign in again to manage products.', 'info');
+        PC.render();
+        PC.toast('Your admin session ended. Sign in again to manage products.', 'info');
         return;
       }
-      return EMA.load().then(syncChrome);
+      return PC.load().then(syncChrome);
     }).catch(function () {
       // Offline: keep the local token; CRUD will report a clear error if stale.
       syncChrome();
@@ -564,13 +553,13 @@
 
   // Keep the floating bar accurate if the tab is restored hours later.
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden || !EMA.isAdmin()) return;
-    EMA.rpc('admin_session', { p_token: EMA.getToken() }).then(function (result) {
+    if (document.hidden || !PC.isAdmin()) return;
+    PC.rpc('admin_session', { p_token: PC.getToken() }).then(function (result) {
       if (result && result.valid === false) {
-        EMA.clearToken();
+        PC.clearToken();
         syncChrome();
-        EMA.render();
-        EMA.toast('Your admin session ended. Sign in again to manage products.', 'info');
+        PC.render();
+        PC.toast('Your admin session ended. Sign in again to manage products.', 'info');
       }
     }).catch(function () { /* ignore background failures */ });
   });
