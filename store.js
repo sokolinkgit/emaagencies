@@ -1,319 +1,347 @@
 /* ==========================================================================
-   EMA Agencies — catalogue store
-   Renders the collection from Supabase (via RPCs) and falls back to the
-   bundled seed catalogue whenever the network or the database is unavailable.
-   No build step, no external libraries: plain fetch against PostgREST.
+   Profound Clad: loads products from Supabase and draws the shop.
+   No build step and no libraries. admin.js uses window.ProfoundClad (bottom).
    ========================================================================== */
-(function () {
+(() => {
   'use strict';
 
-  var SUPABASE_URL = 'https://egwzpwjsvzadfpuybwui.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_WNE4J_MKPa_kf6tlN2S7cw_bzxtKJGe';
-  var TOKEN_KEY = 'ema_admin_token';
-  var WHATSAPP = 'https://wa.me/254721634476?text=';
-  var FITS = ['fit-top', 'fit-center', 'fit-contain', 'fit-crop-screenshot'];
-  var FILTERS = [
-    { key: 'scrubs', label: 'Medical wear', categoryLabel: 'MEDICAL WEAR & UNIFORMS' },
-    { key: 'coats', label: 'Lab coats', categoryLabel: 'LAB COATS & DUSTCOATS' },
-    { key: 'ppe', label: 'PPE', categoryLabel: 'PPE & PROTECTIVE WEAR' },
-    { key: 'footwear', label: 'Footwear', categoryLabel: 'MEDICAL FOOTWEAR' },
-    { key: 'school', label: 'School uniforms', categoryLabel: 'SCHOOL UNIFORMS' },
-    { key: 'graduation', label: 'Graduation sashes', categoryLabel: 'GRADUATION SASHES & STOLES' }
-  ];
-  var WHATSAPP_ICON =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-12.8 7.4L3 20l1.1-4.2A8.5 8.5 0 1 1 20 11.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7c-2 2 2 7 5 8 3 1 4-2 2-3l-1-1-1 2c-2-1-3-2-4-4l1-1z" fill="currentColor"/></svg>';
+  // The publishable key is meant to be public. It can only call the pc_*
+  // functions in supabase/schema.sql, and every change needs an admin session.
+  const SUPABASE_URL = 'https://egwzpwjsvzadfpuybwui.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_WNE4J_MKPa_kf6tlN2S7cw_bzxtKJGe';
+  const WHATSAPP = 'https://wa.me/254722583659';
+  const TOKEN_KEY = 'pc_admin_token';
+  const NO_PHOTO = 'assets/photo-unavailable.svg';
 
-  var seed = Array.isArray(window.EMA_SEED_PRODUCTS) ? window.EMA_SEED_PRODUCTS : [];
-  var products = seed.map(normalize);
-  var token = readToken();
-  var live = false;
-  var currentFilter = 'all';
-  var listeners = {};
-  var grid = document.getElementById('products-grid');
-  var countTarget = document.getElementById('product-count');
-  var emptyTarget = document.getElementById('collection-empty');
+  const CATEGORIES = {
+    clothes: { label: 'Clothes', onTheWay: 'New clothes are on the way' },
+    bags: { label: 'Bags', onTheWay: 'New bags are on the way' },
+    jewellery: { label: 'Jewellery', onTheWay: 'New jewellery is on the way' },
+    shoes: { label: 'Shoes', onTheWay: 'New shoes are on the way' }
+  };
 
-  /* ------------------------------------------------------------------ utils */
-  function readToken() {
-    try { return window.sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+  const $ = id => document.getElementById(id);
+  const shop = $('shop');
+  const grid = $('products-grid');
+  const filters = $('filters');
+  const note = $('shop-note');
+  const itemDialog = $('item-dialog');
+
+  let products = [];
+  let status = 'loading';                 // loading, ready or error
+  let filter = 'all';
+  let token = readToken();
+  let loads = 0;
+
+  /* ------------------------------------------------------------- Supabase */
+  class ShopError extends Error {
+    constructor(message, kind) { super(message); this.kind = kind; }
   }
 
-  function on(event, handler) {
-    (listeners[event] || (listeners[event] = [])).push(handler);
-    return function off() {
-      listeners[event] = (listeners[event] || []).filter(function (fn) { return fn !== handler; });
-    };
-  }
-
-  function emit(event, payload) {
-    (listeners[event] || []).slice().forEach(function (fn) {
-      try { fn(payload); } catch (err) { console.error(err); }
-    });
-  }
-
-  function normalize(product, index) {
-    var category = product.category;
-    if (typeof category === 'string') category = category.split(/\s+/);
-    if (!Array.isArray(category)) category = [];
-    var sortOrder = Number(product.sort_order);
-    return {
-      id: product.id || null,
-      code: String(product.code || '').trim(),
-      name: String(product.name || '').trim(),
-      description: String(product.description || ''),
-      category: category.filter(Boolean).map(String),
-      category_label: String(product.category_label || ''),
-      tag: String(product.tag || ''),
-      image_url: String(product.image_url || ''),
-      image_fit: FITS.indexOf(product.image_fit) > -1 ? product.image_fit : 'fit-top',
-      note: String(product.note || 'Sizes & availability on request'),
-      sort_order: isFinite(sortOrder) ? sortOrder : (index + 1) * 10,
-      is_active: product.is_active !== false
-    };
-  }
-
-  /* ------------------------------------------------------------- rest client */
-  function rpc(fn, args, options) {
-    var controller = new AbortController();
-    var timeout = window.setTimeout(function () { controller.abort(); }, (options && options.timeout) || 15000);
-    return fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'apikey': SUPABASE_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_KEY
-      },
-      body: JSON.stringify(args || {}),
-      signal: controller.signal
-    }).then(function (response) {
-      return response.text().then(function (text) {
-        var data = null;
-        try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
-        if (!response.ok) {
-          var message = (data && (data.message || data.error_description || data.hint)) ||
-            ('The catalogue server returned an error (' + response.status + ').');
-          throw new Error(message);
-        }
-        return data;
+  async function request(path, body, headers, timeout) {
+    let response, text;
+    try {
+      response = await fetch(SUPABASE_URL + path, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, ...headers },
+        body,
+        signal: AbortSignal.timeout ? AbortSignal.timeout(timeout) : undefined
       });
-    }).catch(function (error) {
-      if (error && error.name === 'AbortError') {
-        throw new Error('The catalogue server did not respond. Check your connection and try again.');
-      }
-      if (error && (error.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(error.message || ''))) {
-        throw new Error('Can’t reach the catalogue server. Check your connection and try again.');
-      }
-      throw error;
-    }).finally(function () {
-      window.clearTimeout(timeout);
-    });
+      text = await response.text();
+    } catch {
+      throw new ShopError('No connection. Check your internet and try again.', 'offline');
+    }
+
+    let data;
+    try { data = JSON.parse(text); } catch { /* not JSON: reported below */ }
+    if (response.ok && data !== undefined) return data;
+
+    if (data?.code === '28000') throw new ShopError(data.message, 'session');
+    if (data?.code === 'PGRST202' || data?.code === '42883') {
+      throw new ShopError('The shop database is not set up yet. Run supabase/schema.sql in the Supabase SQL Editor, then try again.', 'setup');
+    }
+    throw new ShopError(data?.message || `The shop server had a problem (${response.status}). Try again in a minute.`, 'server');
   }
 
-  /* -------------------------------------------------------------- data load */
-  function load() {
-    return rpc('list_products', { p_token: token || null }).then(function (data) {
-      if (!Array.isArray(data)) throw new Error('Unexpected catalogue response.');
-      products = data.map(normalize);
-      live = true;
-      render();
-      emit('loaded', { live: true });
-      return products;
-    }).catch(function (error) {
-      live = false;
-      if (!products.length) products = seed.map(normalize);
-      render();
-      emit('loaded', { live: false, error: error });
-      return products;
-    });
+  const rpc = (name, args) =>
+    request('/rest/v1/rpc/' + name, JSON.stringify(args), { 'Content-Type': 'application/json' }, 20000);
+
+  // Uploads a JPEG and returns its public address. See part 6 of schema.sql.
+  async function uploadPhoto(blob) {
+    const ticket = await rpc('pc_admin_photo_ticket', { p_token: token || null });
+    const form = new FormData();
+    form.append('cacheControl', '31536000');
+    form.append('', blob, 'photo.jpg');
+    const file = `${ticket.bucket}/${ticket.path}`;
+    try {
+      await request('/storage/v1/object/' + file, form, { 'x-upsert': 'false' }, 90000);
+    } catch (error) {
+      if (error.kind === 'offline') throw error;
+      throw new ShopError(`The photo could not be uploaded (${error.message}). Try again, or use a photo link instead.`, 'server');
+    }
+    return `${SUPABASE_URL}/storage/v1/object/public/${file}`;
   }
 
-  /* -------------------------------------------------------------- rendering */
-  function quoteUrl(product) {
-    var message = 'Hi EMA Agencies! I would like to request a quote for ' + product.name +
-      ' (' + product.code + '). Please share available sizes/colours, branding options and delivery details.' +
-      ' My size: __. Quantity: __. Delivery location: __.';
-    return WHATSAPP + encodeURIComponent(message);
+  async function load() {
+    const run = ++loads;
+    try {
+      const list = await rpc('pc_list_products', { p_token: token || null });
+      if (run !== loads) return;          // a newer load has started
+      products = list;
+      status = 'ready';
+    } catch (error) {
+      if (run !== loads) return;
+      console.warn('Shop:', error.message);
+      // Before the database is set up the shop is simply empty.
+      if (error.kind === 'setup') status = 'ready';
+      else if (!products.length) status = 'error';
+    }
+    render();
+    syncItem();
+  }
+
+  /* -------------------------------------------------------------- helpers */
+  function readToken() {
+    try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+  }
+
+  // Signs this tab in (with a token) or out (without one).
+  function setToken(value) {
+    token = value || '';
+    try {
+      if (token) sessionStorage.setItem(TOKEN_KEY, token);
+      else sessionStorage.removeItem(TOKEN_KEY);
+    } catch { /* private browsing: signed in until the page is closed */ }
+    render();
   }
 
   function el(tag, className, text) {
-    var node = document.createElement(tag);
+    const node = document.createElement(tag);
     if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
+    if (text) node.textContent = text;
     return node;
   }
 
-  function buildCard(product) {
-    var article = el('article', 'product');
-    article.dataset.category = product.category.join(' ');
-    if (!product.is_active) article.classList.add('is-admin-hidden');
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', '#i-' + name);
+    svg.append(use);
+    return svg;
+  }
 
-    var imageLink = el('a', 'product-image ' + product.image_fit);
-    imageLink.href = quoteUrl(product);
-    imageLink.target = '_blank';
-    imageLink.rel = 'noopener';
-    imageLink.setAttribute('aria-label', 'Request quote for ' + product.name);
+  const priceText = product => product.price_kes ? 'KSh ' + product.price_kes.toLocaleString('en-KE') : 'Ask for the price';
+  const itemHash = product => '#' + product.code;
+  const chatUrl = message => `${WHATSAPP}?text=${encodeURIComponent(message)}`;
 
-    if (product.tag) imageLink.appendChild(el('span', 'product-tag', product.tag));
+  function orderUrl(product) {
+    return chatUrl([
+      'Hi Profound Clad! I’d like to order:',
+      `${product.name} (${product.code})`,
+      product.price_kes ? priceText(product) : 'What is the price?',
+      location.origin + location.pathname + itemHash(product),
+      product.sizes && 'My size: '
+    ].filter(Boolean).join('\n'));
+  }
 
-    var img = document.createElement('img');
-    img.src = product.image_url || 'assets/photo-unavailable.svg';
-    img.alt = product.name + ' — EMA Agencies';
+  function setPhoto(img, url) {
+    img.onerror = () => { img.onerror = null; img.src = NO_PHOTO; };
+    img.src = /^(https?:\/\/|assets\/)/i.test(url) ? url : NO_PHOTO;
+  }
+
+  /* ---------------------------------------------------------- the shop */
+  const visible = () => products.filter(product => product.is_active || token);
+
+  function render() {
+    const all = visible();
+    const shown = all.filter(product => filter === 'all' || product.category === filter);
+    const state = status === 'loading' ? 'loading'
+      : all.length ? (shown.length ? 'products' : 'none')
+      : status === 'error' ? 'error' : 'empty';
+
+    document.documentElement.classList.toggle('is-admin', Boolean(token));
+    shop.dataset.state = state;
+    renderFilters(all);
+
+    if (state === 'loading') grid.replaceChildren(...Array.from({ length: 4 }, () => el('div', 'skeleton')));
+    else grid.replaceChildren(...shown.map(card));
+
+    $('shop-empty').hidden = state !== 'empty';
+    $('shop-empty').querySelector('h2').textContent = token ? 'Your shop is empty'
+      : CATEGORIES[filter]?.onTheWay || 'New pieces are on the way';
+
+    note.hidden = state !== 'none' && state !== 'error';
+    if (state === 'none') {
+      fillNote(`No ${CATEGORIES[filter].label.toLowerCase()} on the site yet`,
+        'WhatsApp us on 0722 583 659 to ask what’s in the boutique, or see everything else.', 'See everything');
+    } else if (state === 'error') {
+      fillNote('The shop didn’t load', 'Check your internet and try again, or WhatsApp us on 0722 583 659.', 'Try again');
+    }
+
+    $('shop-status').textContent = {
+      loading: 'Loading the shop', products: `${shown.length} ${shown.length === 1 ? 'product' : 'products'}`,
+      none: '', error: 'The shop did not load', empty: 'No products yet'
+    }[state];
+  }
+
+  function fillNote(title, text, action) {
+    note.querySelector('h3').textContent = title;
+    note.querySelector('p').textContent = text;
+    $('shop-note-action').textContent = action;
+  }
+
+  function renderFilters(all) {
+    filters.hidden = !all.length;
+    if (!filters.children.length) {
+      for (const [key, label] of [['all', 'All'], ...Object.entries(CATEGORIES).map(([key, category]) => [key, category.label])]) {
+        const button = el('button', '', label);
+        button.type = 'button';
+        button.dataset.filter = key;
+        button.append(' ', el('span'));
+        filters.append(button);
+      }
+    }
+    for (const button of filters.children) {
+      const key = button.dataset.filter;
+      button.setAttribute('aria-pressed', String(key === filter));
+      button.querySelector('span').textContent = key === 'all' ? all.length : all.filter(product => product.category === key).length;
+    }
+    for (const link of document.querySelectorAll('.site-nav [data-shop]')) {
+      if (link.dataset.shop === filter) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
+  function setFilter(key) {
+    filter = CATEGORIES[key] ? key : 'all';
+    render();
+  }
+
+  function card(product) {
+    const article = el('article', product.is_active ? 'card' : 'card card-hidden');
+
+    const photo = el('a', `card-photo fit-${product.image_fit}`);
+    photo.href = itemHash(product);
+    photo.dataset.item = '';
+    photo.tabIndex = -1;                  // the name below is the same link
+    photo.setAttribute('aria-hidden', 'true');
+    const img = el('img');
     img.loading = 'lazy';
-    imageLink.appendChild(img);
-    imageLink.appendChild(el('span', 'product-arrow', '↗'));
+    img.decoding = 'async';
+    img.alt = '';
+    setPhoto(img, product.image_url);
+    photo.append(img);
+    if (product.tag) photo.append(el('span', 'tag', product.tag));
 
-    var info = el('div', 'product-info');
-    info.appendChild(el('div', 'product-category', product.category_label || ''));
-    info.appendChild(el('h3', '', product.name));
-    info.appendChild(el('p', '', product.description));
+    const name = el('h3');
+    const link = el('a', '', product.name);
+    link.href = itemHash(product);
+    link.dataset.item = '';
+    name.append(link);
 
-    var bottom = el('div', 'product-bottom');
-    var order = el('a', 'product-order');
-    order.href = quoteUrl(product);
-    order.target = '_blank';
-    order.rel = 'noopener';
-    order.setAttribute('aria-label', 'Request quote for ' + product.name);
-    order.innerHTML = WHATSAPP_ICON;
-    order.appendChild(document.createTextNode('Request Quote'));
-    order.appendChild(el('span', '', '↗'));
-    bottom.appendChild(order);
-    info.appendChild(bottom);
-
-    info.appendChild(el('span', 'product-code', product.code + ' · ' + product.note));
-
-    if (!product.is_active) {
-      info.appendChild(el('span', 'product-visibility', 'Hidden from visitors'));
-    }
-
-    if (isAdmin() && product.id) {
-      var admin = el('div', 'product-admin');
-      var edit = el('button', 'admin-btn', 'Edit');
-      edit.type = 'button';
-      edit.dataset.adminEdit = product.id;
-      edit.setAttribute('aria-label', 'Edit ' + product.name);
-      var remove = el('button', 'admin-btn danger', 'Delete');
-      remove.type = 'button';
-      remove.dataset.adminDelete = product.id;
-      remove.setAttribute('aria-label', 'Delete ' + product.name);
-      admin.append(edit, remove);
-      info.appendChild(admin);
-    }
-
-    article.append(imageLink, info);
+    article.append(photo, name, el('p', 'card-price', priceText(product)));
+    if (product.sizes) article.append(el('p', 'card-sizes', product.sizes));
+    article.append(token ? adminButtons(product) : orderButton(product));
     return article;
   }
 
-  function render() {
-    if (!grid) return;
-    var isAdminView = isAdmin();
-    var visible = products.filter(function (product) {
-      if (!product.is_active && !isAdminView) return false;
-      return currentFilter === 'all' || product.category.indexOf(currentFilter) > -1;
-    });
+  function orderButton(product) {
+    const foot = el('div', 'card-foot');
+    const order = el('a', 'button button-black');
+    order.href = orderUrl(product);
+    order.target = '_blank';
+    order.rel = 'noopener';
+    order.setAttribute('aria-label', `Order ${product.name} on WhatsApp`);
+    const label = el('span', '', 'Order');
+    label.append(el('span', 'wide', ' on WhatsApp'));
+    order.append(icon('whatsapp'), label);
+    foot.append(order);
+    return foot;
+  }
 
-    var fragment = document.createDocumentFragment();
-    visible.forEach(function (product) { fragment.appendChild(buildCard(product)); });
-    grid.replaceChildren(fragment);
-
-    if (emptyTarget) {
-      emptyTarget.hidden = visible.length > 0;
-      if (!visible.length) {
-        emptyTarget.textContent = isAdminView
-          ? 'No products here yet. Use “Add product” to create one.'
-          : 'No products in this category right now. Please check back soon.';
-      }
+  function adminButtons(product) {
+    const foot = el('div', 'card-foot card-admin');
+    for (const [action, label, style] of [['edit', 'Edit', 'button-black'], ['delete', 'Delete', 'button-outline']]) {
+      const button = el('button', 'button ' + style, label);
+      button.type = 'button';
+      button.dataset[action] = product.id;
+      button.setAttribute('aria-label', `${label} ${product.name}`);
+      foot.append(button);
     }
-
-    var counted = isAdminView ? products.length : products.filter(function (p) { return p.is_active; }).length;
-    document.querySelectorAll('[data-filter]').forEach(function (button) {
-      var key = button.dataset.filter;
-      var total = key === 'all' ? counted : products.filter(function (p) {
-        return (p.is_active || isAdminView) && p.category.indexOf(key) > -1;
-      }).length;
-      var badge = button.querySelector('span');
-      if (badge) badge.textContent = total;
-      var selected = key === currentFilter;
-      button.classList.toggle('selected', selected);
-      button.setAttribute('aria-pressed', String(selected));
-    });
-
-    if (countTarget) {
-      var shown = visible.length;
-      countTarget.textContent = 'SHOWING ' + shown + ' ' + (shown === 1 ? 'PRODUCT' : 'PRODUCTS');
-    }
-
-    document.body.classList.toggle('is-admin', isAdminView);
-    emit('rendered', { shown: visible.length });
+    return foot;
   }
 
-  /* --------------------------------------------------------------- controls */
-  document.querySelectorAll('[data-filter]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      currentFilter = button.dataset.filter || 'all';
-      render();
-    });
-  });
+  /* -------------------------------------------------- one product, up close
+     Each product has its own address (#PC-001), so it can be shared, and the
+     phone's back button closes the view instead of leaving the site. */
+  let openedHere = false;
 
-  if (grid) {
-    grid.addEventListener('click', function (event) {
-      var edit = event.target.closest('[data-admin-edit]');
-      if (edit) {
-        event.preventDefault();
-        emit('edit-product', edit.getAttribute('data-admin-edit'));
-        return;
-      }
-      var remove = event.target.closest('[data-admin-delete]');
-      if (remove) {
-        event.preventDefault();
-        emit('delete-product', remove.getAttribute('data-admin-delete'));
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------------- toast */
-  var toastTimer = null;
-  function toast(message, tone) {
-    var node = document.getElementById('admin-toast');
-    if (!node) return;
-    node.textContent = message;
-    node.dataset.tone = tone || 'info';
-    node.classList.add('visible');
-    window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () { node.classList.remove('visible'); }, 4200);
-  }
-
-  /* ------------------------------------------------------------------ public */
-  window.EMA = {
-    rpc: rpc,
-    load: load,
-    render: render,
-    normalize: normalize,
-    on: on,
-    emit: emit,
-    toast: toast,
-    quoteUrl: quoteUrl,
-    FILTERS: FILTERS,
-    getProducts: function () { return products.slice(); },
-    getFilter: function () { return currentFilter; },
-    isAdmin: isAdmin,
-    isLive: function () { return live; },
-    getToken: function () { return token; },
-    setToken: function (value) {
-      token = value || '';
-      try {
-        if (token) window.sessionStorage.setItem(TOKEN_KEY, token);
-        else window.sessionStorage.removeItem(TOKEN_KEY);
-      } catch (e) { /* private mode */ }
-      emit('auth', { signedIn: !!token });
-      return token;
-    },
-    clearToken: function () { return window.EMA.setToken(''); }
+  const itemFromUrl = () => {
+    const code = location.hash.slice(1).toUpperCase();
+    return code && visible().find(product => product.code.toUpperCase() === code);
   };
 
-  function isAdmin() { return !!token; }
+  function syncItem() {
+    const product = itemFromUrl();
+    if (!product) {
+      if (itemDialog.open) itemDialog.close();
+      return;
+    }
+    const tag = $('item-tag');
+    tag.textContent = product.tag;
+    tag.hidden = !product.tag;
+    $('item-name').textContent = product.name;
+    $('item-price').textContent = priceText(product);
+    $('item-description').textContent = product.description;
+    $('item-sizes').textContent = product.sizes;
+    $('item-sizes-row').hidden = !product.sizes;
+    $('item-code').textContent = product.code;
+    $('item-order').href = orderUrl(product);
+    const img = $('item-photo');
+    img.parentElement.className = `item-photo fit-${product.image_fit}`;
+    img.alt = product.name;
+    setPhoto(img, product.image_url);
+    if (!itemDialog.open) itemDialog.showModal();
+    itemDialog.scrollTop = 0;
+  }
 
+  itemDialog.addEventListener('close', () => {
+    if (itemFromUrl()) {
+      if (openedHere) history.back();
+      else history.replaceState(null, '', location.pathname + location.search);
+    }
+    openedHere = false;
+  });
+  window.addEventListener('hashchange', syncItem);
+
+  /* --------------------------------------------------------------- clicks */
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const category = target?.closest('[data-shop]');
+    const button = target?.closest('[data-filter]');
+    if (category) setFilter(category.dataset.shop);
+    if (button) setFilter(button.dataset.filter);
+    if (target?.closest('[data-item]')) openedHere = true;
+  });
+
+  $('shop-note-action').addEventListener('click', () => {
+    if (status !== 'error') return setFilter('all');
+    status = 'loading';
+    render();
+    load();
+  });
+
+  for (const link of document.querySelectorAll('[data-whatsapp]')) {
+    link.href = chatUrl('Hi Profound Clad! What’s new in the boutique?');
+  }
+
+  /* ---------------------------------------------------------------- start */
+  window.ProfoundClad = {
+    rpc, uploadPhoto, load, setToken, setFilter, setPhoto,
+    getToken: () => token,
+    getProduct: id => products.find(product => product.id === id)
+  };
   render();
-  // First paint uses the bundled catalogue; then the live database takes over.
   load();
 })();

@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 1000"><rect width="850" height="1000" fill="#f2f5fa"/><g fill="none" stroke="#071d49" stroke-width="5"><rect x="345" y="350" width="160" height="125" rx="12"/><circle cx="390" cy="390" r="14"/><path d="m345 445 45-30 40 30 35-45 40 45"/></g><text x="425" y="540" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" fill="#071d49">Product photo unavailable</text><text x="425" y="585" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" fill="#586579">Request current photos on WhatsApp</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Photo unavailable">
+  <path fill="#ffe1ec" d="M0 0h600v800H0z"/>
+  <g fill="none" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M272 304a28 28 0 1 1 42 24c-10 6-14 12-14 24v12"/>
+    <path d="M300 364 154 462c-20 14-12 36 12 36h268c24 0 32-22 12-36z"/>
+  </g>
+  <text x="300" y="574" text-anchor="middle" font-family="Jost, Futura, 'Trebuchet MS', sans-serif" font-size="28">Ask us for a photo</text>
+</svg>

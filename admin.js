@@ -1,577 +1,368 @@
 /* ==========================================================================
-   EMA Agencies — admin mode
-   Password-only sign in. Once signed in the site looks exactly like the
-   public storefront, with add / edit / delete controls on the collection
-   and a floating "log out" pill.
+   Profound Clad: admin sign-in, and adding, editing and deleting products.
+   The password is checked by the database (supabase/schema.sql), never here.
    ========================================================================== */
-(function () {
+(() => {
   'use strict';
 
-  var EMA = window.EMA;
-  if (!EMA) return;
+  const shop = window.ProfoundClad;
+  const $ = id => document.getElementById(id);
+  const loginDialog = $('login-dialog');
+  const productDialog = $('product-dialog');
+  const deleteDialog = $('delete-dialog');
+  const LONGEST_SIDE = 1400;              // photos are shrunk to this before upload
 
-  var adminOpen = document.getElementById('admin-open');
-  var adminBar = document.getElementById('admin-bar');
-  var logoutBtn = document.getElementById('admin-logout');
-  var addBtn = document.getElementById('admin-add');
-  var offlineNote = document.getElementById('admin-offline');
-
-  var loginDialog = document.getElementById('admin-login');
-  var loginForm = document.getElementById('admin-login-form');
-  var passwordInput = document.getElementById('admin-password');
-  var loginError = document.getElementById('admin-login-error');
-  var loginSubmit = document.getElementById('admin-login-submit');
-  var passwordToggle = document.getElementById('admin-password-toggle');
-
-  var productDialog = document.getElementById('admin-product');
-  var productForm = document.getElementById('admin-product-form');
-  var productTitle = document.getElementById('admin-product-title');
-  var productKicker = document.getElementById('admin-product-kicker');
-  var productError = document.getElementById('admin-product-error');
-  var productSubmit = document.getElementById('admin-product-submit');
-
-  var fields = {
-    code: document.getElementById('admin-code'),
-    name: document.getElementById('admin-name'),
-    description: document.getElementById('admin-description'),
-    categoryLabel: document.getElementById('admin-category-label'),
-    tag: document.getElementById('admin-tag'),
-    imageUrl: document.getElementById('admin-image-url'),
-    imagePick: document.getElementById('admin-image-pick'),
-    imagePreview: document.getElementById('admin-image-preview'),
-    imageFit: document.getElementById('admin-image-fit'),
-    note: document.getElementById('admin-note'),
-    sortOrder: document.getElementById('admin-sort-order'),
-    isActive: document.getElementById('admin-is-active'),
-    categories: document.querySelectorAll('input[name="admin-category"]'),
-    labelOptions: document.getElementById('admin-category-labels')
-  };
-
-  var confirmDialog = document.getElementById('admin-confirm');
-  var confirmText = document.getElementById('admin-confirm-text');
-  var confirmYes = document.getElementById('admin-confirm-yes');
-  var confirmNo = document.getElementById('admin-confirm-no');
-
-  var editingId = null;
-  var pendingConfirm = null;
-  var busy = false;
-
-  /* ------------------------------------------------------------------ dialog */
-  function openDialog(dialog) {
-    if (!dialog) return;
-    if (typeof dialog.showModal === 'function') {
-      if (!dialog.open) dialog.showModal();
-    } else {
-      dialog.setAttribute('open', '');
-    }
+  /* ------------------------------------------------------------- messages */
+  let toastTimer;
+  function toast(message) {
+    const box = $('toast');
+    clearTimeout(toastTimer);
+    if (box.showPopover && box.matches(':popover-open')) box.hidePopover();
+    box.textContent = message;
+    box.showPopover?.();
+    toastTimer = setTimeout(() => { box.hidePopover?.(); box.textContent = ''; }, 5000);
   }
 
-  function closeDialog(dialog) {
-    if (!dialog) return;
-    if (typeof dialog.close === 'function') {
-      if (dialog.open) dialog.close();
-    } else {
-      dialog.removeAttribute('open');
-    }
+  function showError(box, message) {
+    box.textContent = message;
+    box.hidden = !message;
   }
 
-  [loginDialog, productDialog, confirmDialog].forEach(function (dialog) {
-    if (!dialog) return;
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) closeDialog(dialog);
-    });
-  });
-
-  document.querySelectorAll('[data-admin-close]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      var dialog = button.closest('dialog');
-      if (dialog) closeDialog(dialog);
-    });
-  });
-
-  /* ------------------------------------------------------------------ helpers */
-  function showError(node, message) {
-    if (!node) return;
-    node.textContent = message;
-    node.hidden = false;
+  function setBusy(button, label) {
+    if (!button.dataset.label) button.dataset.label = button.textContent;
+    button.setAttribute('aria-disabled', String(Boolean(label)));
+    button.textContent = label || button.dataset.label;
   }
 
-  function clearError(node) {
-    if (!node) return;
-    node.textContent = '';
-    node.hidden = true;
-  }
-
-  function setBusy(button, isBusy, label) {
-    if (!button) return;
-    if (isBusy) {
-      button.dataset.idleHtml = button.innerHTML;
-      button.disabled = true;
-      button.setAttribute('aria-busy', 'true');
-      button.textContent = label || 'Saving…';
-    } else {
-      button.disabled = false;
-      button.removeAttribute('aria-busy');
-      if (button.dataset.idleHtml) button.innerHTML = button.dataset.idleHtml;
-    }
-  }
-
-  function friendlyError(error) {
-    var message = (error && error.message) || 'Something went wrong. Please try again.';
-    if (/could not find the function|schema cache|function .* does not exist/i.test(message)) {
-      return 'The admin database is not set up yet. Run supabase/schema.sql in your Supabase SQL editor, then reload this page.';
-    }
-    return message;
-  }
-
-  function isSessionError(error) {
-    return /session has expired|not authorised|not authorized|permission denied/i.test(error && error.message ? error.message : '');
-  }
-
-  function handleSessionError(error) {
-    EMA.clearToken();
-    syncChrome();
-    showError(loginError, 'Your admin session expired. Please sign in again.');
-    openDialog(loginDialog);
-    return error;
-  }
-
-  /* --------------------------------------------------------------- chrome */
-  function syncChrome() {
-    var signedIn = EMA.isAdmin();
-
-    if (adminBar) adminBar.hidden = !signedIn;
-    if (addBtn) addBtn.hidden = !signedIn;
-    if (adminOpen) {
-      adminOpen.classList.toggle('is-signed-in', signedIn);
-      adminOpen.setAttribute('aria-label', signedIn ? 'Admin — signed in' : 'Admin sign in');
-      adminOpen.title = signedIn ? 'Signed in as admin' : 'Admin sign in';
-    }
-    if (offlineNote) offlineNote.hidden = !signedIn || EMA.isLive();
-    document.body.classList.toggle('admin-mode', signedIn);
-  }
-
-  /* ------------------------------------------------------------------- login */
-  function openLogin() {
-    clearError(loginError);
-    if (passwordInput) passwordInput.type = 'password';
-    if (passwordToggle) passwordToggle.textContent = 'Show';
-    openDialog(loginDialog);
-    window.setTimeout(function () {
-      if (!passwordInput) return;
-      passwordInput.focus();
-      if (passwordInput.value) passwordInput.select();
-    }, 60);
-  }
-
-  if (adminOpen) {
-    adminOpen.addEventListener('click', function () {
-      if (EMA.isAdmin()) {
-        var collection = document.getElementById('collection');
-        if (collection) collection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        EMA.toast('You are signed in. Use “Add product” to create a listing.', 'info');
-      } else {
-        openLogin();
-      }
-    });
-  }
-
-  if (passwordToggle) {
-    passwordToggle.addEventListener('click', function () {
-      if (!passwordInput) return;
-      var showing = passwordInput.type === 'text';
-      passwordInput.type = showing ? 'password' : 'text';
-      passwordToggle.textContent = showing ? 'Show' : 'Hide';
-      passwordInput.focus();
-    });
-  }
-
-  if (loginForm) {
-    loginForm.addEventListener('submit', function (event) {
-      event.preventDefault();
-      if (busy) return;
-
-      var password = passwordInput ? passwordInput.value : '';
-      clearError(loginError);
-      if (!password) {
-        showError(loginError, 'Enter the admin password.');
-        if (passwordInput) passwordInput.focus();
-        return;
-      }
-
-      busy = true;
-      setBusy(loginSubmit, true, 'Checking…');
-
-      EMA.rpc('admin_login', { p_password: password }).then(function (result) {
-        if (!result || result.ok !== true) {
-          throw new Error((result && result.error) || 'Incorrect password.');
-        }
-        EMA.setToken(result.token);
-        if (passwordInput) passwordInput.value = '';
-        syncChrome();
-        closeDialog(loginDialog);
-        EMA.toast('Signed in as admin. Edit or add products below.', 'success');
-        return EMA.load().then(syncChrome);
-      }).catch(function (error) {
-        showError(loginError, friendlyError(error));
-        if (passwordInput) passwordInput.focus();
-        syncChrome();
-      }).finally(function () {
-        busy = false;
-        setBusy(loginSubmit, false);
-      });
-    });
-  }
-
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', function () {
-      var token = EMA.getToken();
-      EMA.clearToken();
-      closeDialog(productDialog);
-      closeDialog(confirmDialog);
-      syncChrome();
-      EMA.render();
-      EMA.toast('Logged out of admin.', 'info');
-      if (token) EMA.rpc('admin_logout', { p_token: token }).catch(function () { /* already signed out locally */ });
-      EMA.load();
-    });
-  }
-
-  /* ------------------------------------------------------------- image picker */
-  // Photos that ship with the site and are handy for new listings.
-  var STOCK_PHOTOS = [
-    'assets/catalog/burgundy-scrubs.jpg',
-    'assets/catalog/clinical-tunic.jpg',
-    'assets/catalog/clogs.jpg',
-    'assets/catalog/coverall.jpg',
-    'assets/catalog/doctor-coat.jpg',
-    'assets/catalog/gown.jpg',
-    'assets/catalog/navy-scrubs.jpg',
-    'assets/catalog/short-coat.jpg',
-    'assets/catalog/teal-scrubs.jpg',
-    'assets/catalog/white-shoes.jpg'
-  ];
-
-  function buildImageOptions() {
-    if (!fields.imagePick) return;
-    var seen = {};
-    var urls = [];
-    EMA.getProducts().forEach(function (product) {
-      if (product.image_url && !seen[product.image_url]) {
-        seen[product.image_url] = true;
-        urls.push(product.image_url);
-      }
-    });
-    (window.EMA_SEED_PRODUCTS || []).forEach(function (product) {
-      if (product.image_url && !seen[product.image_url]) {
-        seen[product.image_url] = true;
-        urls.push(product.image_url);
-      }
-    });
-    STOCK_PHOTOS.forEach(function (url) {
-      if (!seen[url]) {
-        seen[url] = true;
-        urls.push(url);
-      }
-    });
-
-    fields.imagePick.replaceChildren();
-    var first = document.createElement('option');
-    first.value = '';
-    first.textContent = urls.length ? '— Choose an existing photo —' : '— No local photos found —';
-    fields.imagePick.appendChild(first);
-
-    urls.forEach(function (url) {
-      var option = document.createElement('option');
-      option.value = url;
-      var name = url.split('/').pop() || url;
-      try { name = decodeURIComponent(name); } catch (e) { /* keep raw */ }
-      option.textContent = name.replace(/\.(jpe?g|png|webp)$/i, '').replace(/WhatsApp Image /, '');
-      fields.imagePick.appendChild(option);
-    });
-  }
-
-  /* --------------------------------------------------------- product form UI */
-  function buildCategoryLabelOptions() {
-    if (!fields.labelOptions) return;
-    var labels = {};
-    EMA.FILTERS.forEach(function (filter) { labels[filter.categoryLabel] = true; });
-    EMA.getProducts().forEach(function (product) {
-      if (product.category_label) labels[product.category_label] = true;
-    });
-    fields.labelOptions.replaceChildren();
-    Object.keys(labels).sort().forEach(function (label) {
-      var option = document.createElement('option');
-      option.value = label;
-      fields.labelOptions.appendChild(option);
-    });
-  }
-
-  function nextCode() {
-    var highest = 0;
-    EMA.getProducts().forEach(function (product) {
-      var match = /^EMA-(\d+)$/i.exec(product.code || '');
-      if (match) highest = Math.max(highest, parseInt(match[1], 10));
-    });
-    return 'EMA-' + String(highest + 1).padStart(3, '0');
-  }
-
-  function nextSortOrder() {
-    return EMA.getProducts().reduce(function (max, product) {
-      return Math.max(max, Number(product.sort_order) || 0);
-    }, 0) + 1;
-  }
-
-  function updatePreview() {
-    if (!fields.imagePreview) return;
-    var url = fields.imageUrl ? fields.imageUrl.value.trim() : '';
-    if (!url) {
-      fields.imagePreview.hidden = true;
-      fields.imagePreview.removeAttribute('src');
+  // Shows a problem. If the session ended, sign-in opens on top of whatever is
+  // open, so a half-written product is not lost.
+  function report(error, box) {
+    if (error.kind === 'session') {
+      shop.setToken('');
+      openLogin(error.message);
       return;
     }
-    fields.imagePreview.hidden = false;
-    fields.imagePreview.src = url;
+    if (!error.kind) console.error(error);
+    const message = error.kind ? error.message : 'Something went wrong. Try again.';
+    if (box) showError(box, message);
+    else toast(message);
   }
 
-  function resetProductForm() {
-    productForm.reset();
-    fields.categories.forEach(function (box) { box.checked = false; });
-    fields.code.value = nextCode();
-    fields.sortOrder.value = String(nextSortOrder());
-    fields.note.value = 'Sizes & availability on request';
-    fields.isActive.checked = true;
-    fields.imageFit.value = 'fit-top';
-    updatePreview();
+  /* --------------------------------------------------------- sign in / out */
+  function openLogin(message) {
+    $('login-form').reset();
+    setPasswordVisible(false);
+    showError($('login-error'), typeof message === 'string' ? message : '');
+    if (!loginDialog.open) loginDialog.showModal();
+    $('login-password').focus();
   }
 
-  function fillProductForm(product) {
-    fields.code.value = product.code;
-    fields.name.value = product.name;
-    fields.description.value = product.description;
-    fields.categoryLabel.value = product.category_label;
-    fields.tag.value = product.tag;
-    fields.imageUrl.value = product.image_url;
-    fields.imageFit.value = product.image_fit;
-    fields.note.value = product.note;
-    fields.sortOrder.value = String(product.sort_order);
-    fields.isActive.checked = product.is_active;
-    fields.categories.forEach(function (box) {
-      box.checked = product.category.indexOf(box.value) > -1;
-    });
-    updatePreview();
+  function setPasswordVisible(visible) {
+    $('login-password').type = visible ? 'text' : 'password';
+    $('login-show').textContent = visible ? 'Hide' : 'Show';
+    $('login-show').setAttribute('aria-pressed', String(visible));
   }
+  $('login-show').addEventListener('click', () => setPasswordVisible($('login-password').type === 'password'));
 
-  function openCreate() {
-    if (!EMA.isAdmin()) { openLogin(); return; }
-    editingId = null;
-    buildImageOptions();
-    buildCategoryLabelOptions();
-    resetProductForm();
-    clearError(productError);
-    if (productKicker) productKicker.textContent = 'NEW LISTING';
-    if (productTitle) productTitle.textContent = 'Add a product';
-    if (productSubmit) productSubmit.dataset.label = 'Publish product';
-    openDialog(productDialog);
-    window.setTimeout(function () { if (fields.name) fields.name.focus(); }, 60);
-  }
+  let signingIn = false;
+  $('login-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (signingIn) return;
+    const password = $('login-password').value;
+    const button = event.target.querySelector('[type="submit"]');
+    if (!password) return showError($('login-error'), 'Enter the password.');
 
-  function openEdit(id) {
-    if (!EMA.isAdmin()) { openLogin(); return; }
-    var product = EMA.getProducts().filter(function (item) { return item.id === id; })[0];
-    if (!product) { EMA.toast('That product could not be found. Refresh and try again.', 'error'); return; }
-    editingId = id;
-    buildImageOptions();
-    buildCategoryLabelOptions();
-    productForm.reset();
-    fillProductForm(product);
-    clearError(productError);
-    if (productKicker) productKicker.textContent = product.code;
-    if (productTitle) productTitle.textContent = 'Edit product';
-    if (productSubmit) productSubmit.dataset.label = 'Save changes';
-    openDialog(productDialog);
-    window.setTimeout(function () { if (fields.name) fields.name.focus(); }, 60);
-  }
-
-  if (addBtn) addBtn.addEventListener('click', openCreate);
-
-  if (fields.imageUrl) {
-    fields.imageUrl.addEventListener('input', function () {
-      if (fields.imagePick) fields.imagePick.value = '';
-      updatePreview();
-    });
-  }
-  if (fields.imagePick) {
-    fields.imagePick.addEventListener('change', function () {
-      if (!fields.imagePick.value) return;
-      fields.imageUrl.value = fields.imagePick.value;
-      updatePreview();
-    });
-  }
-  if (fields.imagePreview) {
-    fields.imagePreview.addEventListener('error', function () {
-      fields.imagePreview.hidden = true;
-    });
-  }
-
-  [productDialog, loginDialog].forEach(function (dialog) {
-    if (!dialog) return;
-    dialog.addEventListener('close', function () {
-      if (dialog === productDialog) editingId = null;
-      if (dialog === loginDialog) clearError(loginError);
-    });
-  });
-
-  /* ------------------------------------------------------------ save product */
-  function readForm() {
-    var categories = [];
-    fields.categories.forEach(function (box) { if (box.checked) categories.push(box.value); });
-    var sort = parseInt(fields.sortOrder.value, 10);
-    return {
-      code: fields.code.value.trim(),
-      name: fields.name.value.trim(),
-      description: fields.description.value.trim(),
-      category: categories,
-      category_label: fields.categoryLabel.value.trim(),
-      tag: fields.tag.value.trim(),
-      image_url: fields.imageUrl.value.trim(),
-      image_fit: fields.imageFit.value,
-      note: fields.note.value.trim() || 'Sizes & availability on request',
-      sort_order: isNaN(sort) ? 100 : sort,
-      is_active: !!fields.isActive.checked
-    };
-  }
-
-  if (productForm) {
-    productForm.addEventListener('submit', function (event) {
-      event.preventDefault();
-      if (busy) return;
-
-      var payload = readForm();
-      clearError(productError);
-
-      if (!payload.code) { showError(productError, 'Add a product code, for example EMA-045.'); fields.code.focus(); return; }
-      if (!payload.name) { showError(productError, 'Add a product name.'); fields.name.focus(); return; }
-      if (!payload.category.length) { showError(productError, 'Choose at least one collection category.'); return; }
-      if (!payload.category_label) { showError(productError, 'Add a category label, for example MEDICAL WEAR & UNIFORMS.'); fields.categoryLabel.focus(); return; }
-      if (!payload.image_url) { showError(productError, 'Add an image URL, or choose an existing photo.'); fields.imageUrl.focus(); return; }
-
-      busy = true;
-      setBusy(productSubmit, true, editingId ? 'Saving…' : 'Publishing…');
-
-      var request = editingId
-        ? EMA.rpc('admin_update_product', { p_token: EMA.getToken(), p_id: editingId, p_product: payload })
-        : EMA.rpc('admin_create_product', { p_token: EMA.getToken(), p_product: payload });
-
-      request.then(function () {
-        var wasEditing = !!editingId;
-        closeDialog(productDialog);
-        editingId = null;
-        return EMA.load().then(function () {
-          syncChrome();
-          EMA.toast(wasEditing ? 'Product updated.' : 'Product published to the collection.', 'success');
-        });
-      }).catch(function (error) {
-        if (isSessionError(error)) handleSessionError(error);
-        else showError(productError, friendlyError(error));
-      }).finally(function () {
-        busy = false;
-        setBusy(productSubmit, false);
-      });
-    });
-  }
-
-  /* ---------------------------------------------------------- delete product */
-  function askConfirm(message, action) {
-    pendingConfirm = action;
-    if (confirmText) confirmText.textContent = message;
-    openDialog(confirmDialog);
-  }
-
-  if (confirmNo) {
-    confirmNo.addEventListener('click', function () {
-      pendingConfirm = null;
-      closeDialog(confirmDialog);
-    });
-  }
-
-  if (confirmYes) {
-    confirmYes.addEventListener('click', function () {
-      var action = pendingConfirm;
-      pendingConfirm = null;
-      closeDialog(confirmDialog);
-      if (action) action();
-    });
-  }
-
-  var deleting = false;
-
-  EMA.on('delete-product', function (id) {
-    if (!EMA.isAdmin()) { openLogin(); return; }
-    if (deleting) return;
-    var product = EMA.getProducts().filter(function (item) { return item.id === id; })[0];
-    if (!product) return;
-
-    askConfirm('Delete “' + product.name + '” (' + product.code + ')? This cannot be undone.', function () {
-      deleting = true;
-      EMA.rpc('admin_delete_product', { p_token: EMA.getToken(), p_id: id }).then(function () {
-        return EMA.load().then(function () {
-          syncChrome();
-          EMA.toast('“' + product.name + '” was deleted.', 'success');
-        });
-      }).catch(function (error) {
-        if (isSessionError(error)) handleSessionError(error);
-        else EMA.toast(friendlyError(error), 'error');
-      }).finally(function () {
-        deleting = false;
-      });
-    });
-  });
-
-  EMA.on('edit-product', openEdit);
-
-  EMA.on('loaded', function () {
-    syncChrome();
-    if (EMA.isAdmin()) {
-      buildImageOptions();
-      buildCategoryLabelOptions();
+    signingIn = true;
+    showError($('login-error'), '');
+    setBusy(button, 'Signing in…');
+    try {
+      const result = await shop.rpc('pc_admin_login', { p_password: password });
+      if (!result.ok) {
+        showError($('login-error'), result.error);
+        $('login-password').select();
+        return;
+      }
+      shop.setToken(result.token);
+      loginDialog.close();
+      if (productDialog.open) {
+        toast('Signed in. You can save your product now.');
+      } else {
+        $('shop').scrollIntoView();
+        toast('Signed in. You’re editing the live shop.');
+      }
+      await shop.load();
+    } catch (error) {
+      report(error, $('login-error'));
+    } finally {
+      signingIn = false;
+      setBusy(button, '');
     }
   });
 
-  EMA.on('auth', function () {
-    syncChrome();
-    EMA.render();
+  $('admin-logout').addEventListener('click', () => {
+    shop.rpc('pc_admin_logout', { p_token: shop.getToken() }).catch(() => { /* it expires by itself */ });
+    shop.setToken('');
+    shop.load();
+    toast('Logged out.');
   });
 
-  /* ---------------------------------------------------------- initial state */
-  syncChrome();
-
-  if (EMA.isAdmin()) {
-    EMA.rpc('admin_session', { p_token: EMA.getToken() }).then(function (result) {
-      if (!result || !result.valid) {
-        EMA.clearToken();
-        syncChrome();
-        EMA.render();
-        EMA.toast('Your admin session ended. Sign in again to manage products.', 'info');
-        return;
-      }
-      return EMA.load().then(syncChrome);
-    }).catch(function () {
-      // Offline: keep the local token; CRUD will report a clear error if stale.
-      syncChrome();
-    });
+  async function checkSession() {
+    if (!shop.getToken()) return;
+    try {
+      const { valid } = await shop.rpc('pc_admin_session', { p_token: shop.getToken() });
+      if (valid || !shop.getToken()) return;
+      shop.setToken('');
+      shop.load();
+      toast('Your admin session has ended. Sign in again.');
+    } catch { /* offline: saving will report it */ }
   }
 
-  // Keep the floating bar accurate if the tab is restored hours later.
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden || !EMA.isAdmin()) return;
-    EMA.rpc('admin_session', { p_token: EMA.getToken() }).then(function (result) {
-      if (result && result.valid === false) {
-        EMA.clearToken();
-        syncChrome();
-        EMA.render();
-        EMA.toast('Your admin session ended. Sign in again to manage products.', 'info');
-      }
-    }).catch(function () { /* ignore background failures */ });
+  /* --------------------------------------------------------------- photos */
+  const photoInput = $('product-photo');
+  const photoLink = $('product-photo-link');
+  const photoDrop = document.querySelector('.photo-drop');
+  let photo = null;                       // { blob, preview, savedUrl }
+
+  // Shrinks a photo so the shop stays fast on mobile data, and fixes rotation.
+  async function shrink(file) {
+    const source = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = source;
+      await img.decode();
+      const scale = Math.min(1, LONGEST_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .84));
+      if (!blob) throw new Error('empty photo');
+      return blob;
+    } finally {
+      URL.revokeObjectURL(source);
+    }
+  }
+
+  function clearPhoto() {
+    if (photo) URL.revokeObjectURL(photo.preview);
+    photo = null;
+    photoInput.value = '';
+  }
+
+  function showPreview(url) {
+    const preview = $('product-preview');
+    preview.hidden = !url;
+    if (url) preview.src = url;
+    else preview.removeAttribute('src');
+    photoDrop.classList.toggle('has-photo', Boolean(url));
+    $('photo-prompt-text').textContent = url ? 'Change photo' : 'Add a photo';
+  }
+
+  let photoRun = 0;
+  async function choosePhoto(file) {
+    if (!file) return;
+    const run = ++photoRun;
+    showError($('product-error'), '');
+    $('photo-prompt-text').textContent = 'Opening photo…';
+    try {
+      const blob = await shrink(file);
+      if (run !== photoRun) return;
+      clearPhoto();
+      photo = { blob, preview: URL.createObjectURL(blob), savedUrl: '' };
+      photoLink.value = '';
+      showPreview(photo.preview);
+    } catch {
+      if (run !== photoRun) return;
+      photoInput.value = '';
+      showPreview(currentPhoto());
+      showError($('product-error'), 'That file could not be opened as a photo. Choose a JPG or PNG.');
+    }
+  }
+
+  const currentPhoto = () => photo?.preview || photoLink.value.trim() || editing?.image_url || '';
+
+  photoInput.addEventListener('change', () => choosePhoto(photoInput.files[0]));
+  photoLink.addEventListener('input', () => {
+    photoRun += 1;
+    clearPhoto();
+    showPreview(currentPhoto());
   });
+  $('product-preview').addEventListener('error', () => {
+    if ($('product-preview').hidden) return;
+    showPreview('');
+    showError($('product-error'), 'That photo link does not open. Check it, or upload the photo instead.');
+  });
+  $('product-fit').addEventListener('change', () => { photoDrop.dataset.fit = $('product-fit').value; });
+
+  // Dropping a photo anywhere on the form works, and never navigates away.
+  productDialog.addEventListener('dragover', event => { event.preventDefault(); photoDrop.classList.add('is-over'); });
+  productDialog.addEventListener('dragleave', () => photoDrop.classList.remove('is-over'));
+  productDialog.addEventListener('drop', event => {
+    event.preventDefault();
+    photoDrop.classList.remove('is-over');
+    choosePhoto(event.dataTransfer.files[0]);
+  });
+
+  /* --------------------------------------------------------- product form */
+  let editing = null;
+  let saving = false;
+
+  function openProduct(product) {
+    if (!shop.getToken()) return openLogin();
+    const form = $('product-form');
+    editing = product || null;
+    photoRun += 1;
+    form.reset();
+    clearPhoto();
+    showError($('product-error'), '');
+    for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
+    for (const details of form.querySelectorAll('details')) details.open = false;
+
+    if (editing) {
+      $('product-name').value = editing.name;
+      form.elements.category.value = editing.category;
+      $('product-price').value = editing.price_kes ? editing.price_kes.toLocaleString('en-KE') : '';
+      $('product-sizes').value = editing.sizes;
+      $('product-description').value = editing.description;
+      $('product-tag').value = editing.tag;
+      $('product-fit').value = editing.image_fit;
+      $('product-pinned').checked = editing.is_pinned;
+      $('product-active').checked = editing.is_active;
+    }
+    photoDrop.dataset.fit = $('product-fit').value;
+    showPreview(currentPhoto());
+
+    $('product-title').textContent = editing ? 'Edit product' : 'Add a product';
+    $('product-submit').dataset.label = editing ? 'Save changes' : 'Add to shop';
+    setBusy($('product-submit'), '');
+    productDialog.showModal();
+    productDialog.scrollTop = 0;
+    if (editing) $('product-name').focus();
+    else photoInput.focus();
+  }
+
+  // "2,500", "KSh 2500", "2500.00" and "2500/=" all mean 2500.
+  const plainPrice = text => text.trim().replace(/\.0+$/, '').replace(/ksh\.?|kes|[\s,]|\/[=-]/gi, '');
+
+  function firstProblem(values) {
+    if (!photo && !values.image_url) return ['Add a photo of the product.', photoInput];
+    if (!photo && photoLink.value && !/^https:\/\/\S+$/i.test(values.image_url)) {
+      return ['The photo link must start with https://', photoLink];
+    }
+    if (!values.name) return ['Give the product a name.', $('product-name')];
+    if (!values.category) return ['Choose a category.', $('product-form').querySelector('[name="category"]')];
+    if (values.price_kes && !/^0*[1-9]\d{0,7}$/.test(values.price_kes)) {
+      return ['Write the price in whole shillings, for example 2,500.', $('product-price')];
+    }
+    return null;
+  }
+
+  $('product-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (saving) return;
+    const form = event.target;
+    const button = $('product-submit');
+    const values = {
+      name: $('product-name').value.trim(),
+      category: form.elements.category.value,
+      price_kes: plainPrice($('product-price').value),
+      sizes: $('product-sizes').value.trim(),
+      description: $('product-description').value.trim(),
+      tag: $('product-tag').value.trim(),
+      image_fit: $('product-fit').value,
+      image_url: photoLink.value.trim() || editing?.image_url || '',
+      is_pinned: $('product-pinned').checked,
+      is_active: $('product-active').checked
+    };
+
+    for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
+    const problem = firstProblem(values);
+    showError($('product-error'), problem ? problem[0] : '');
+    if (problem) {
+      problem[1].closest('details')?.setAttribute('open', '');
+      problem[1].setAttribute('aria-invalid', 'true');
+      problem[1].focus();
+      return;
+    }
+
+    saving = true;
+    try {
+      if (photo) {
+        setBusy(button, 'Uploading photo…');
+        photo.savedUrl ||= await shop.uploadPhoto(photo.blob);
+        values.image_url = photo.savedUrl;
+      }
+      setBusy(button, 'Saving…');
+      const saved = await shop.rpc('pc_admin_save_product', {
+        p_token: shop.getToken() || null, p_id: editing?.id ?? null, p_product: values
+      });
+      const message = editing ? `Saved ${saved.name}.`
+        : saved.is_active ? `${saved.name} is in the shop.` : `${saved.name} is saved, but hidden from customers.`;
+      if (!editing) shop.setFilter('all');
+      productDialog.close();
+      toast(message);
+      await shop.load();
+    } catch (error) {
+      report(error, $('product-error'));
+    } finally {
+      saving = false;
+      setBusy(button, '');
+    }
+  });
+
+  $('product-form').addEventListener('input', () => showError($('product-error'), ''));
+  productDialog.addEventListener('close', () => { photoRun += 1; clearPhoto(); });
+  // Escape must not throw away a product while it is being saved.
+  productDialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
+
+  /* --------------------------------------------------------------- delete */
+  let deleting = null;
+
+  function askDelete(product) {
+    deleting = product;
+    $('delete-text').textContent = `${product.name} (${product.code}) will be gone for good. To take it off the site for a while, edit it and untick “Visible to customers”.`;
+    deleteDialog.returnValue = '';
+    deleteDialog.showModal();
+  }
+
+  deleteDialog.addEventListener('close', async () => {
+    const product = deleting;
+    deleting = null;
+    if (deleteDialog.returnValue !== 'delete' || !product) return;
+    try {
+      await shop.rpc('pc_admin_delete_product', { p_token: shop.getToken() || null, p_id: product.id });
+      toast(`Deleted ${product.name}.`);
+    } catch (error) {
+      report(error);
+    }
+    await shop.load();
+  });
+
+  /* --------------------------------------------------------------- clicks */
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const edit = target.closest('[data-edit]');
+    const remove = target.closest('[data-delete]');
+    if (target.closest('[data-admin-open]')) {
+      if (shop.getToken()) $('shop').scrollIntoView();
+      else openLogin();
+    } else if (target.closest('[data-add-product]')) {
+      openProduct();
+    } else if (edit && shop.getProduct(edit.dataset.edit)) {
+      openProduct(shop.getProduct(edit.dataset.edit));
+    } else if (remove && shop.getProduct(remove.dataset.delete)) {
+      askDelete(shop.getProduct(remove.dataset.delete));
+    } else if (target.closest('[data-close]')) {
+      const dialog = target.closest('dialog');
+      if (dialog !== productDialog || !saving) dialog.close();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSession(); });
+  checkSession();
 })();

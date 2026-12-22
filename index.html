@@ -2,291 +2,311 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="EMA Agencies — medical scrubs, lab coats, dustcoats, PPE, medical footwear, school uniforms and custom graduation sashes in Kenya. Request a quote for individual or bulk orders with countrywide delivery.">
-  <meta name="theme-color" content="#102b3b">
-  <title>EMA Agencies | Wear confidence. Deliver care.</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profound Clad | Ladies’ boutique in Thika Town</title>
+  <meta name="description" content="Profound Clad is a ladies’ boutique in Thika Town. Shop clothes, bags, jewellery and shoes. Call or WhatsApp 0722 583 659.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Profound Clad | Ladies’ boutique in Thika Town">
+  <meta property="og:description" content="Clothes, bags, jewellery and shoes. Call or WhatsApp 0722 583 659.">
+  <!-- Link previews need a full address. Update it when the site gets its own domain. -->
+  <meta property="og:image" content="https://emaagencies.vercel.app/assets/brand/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/brand/favicon-48.png">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="christmas.css">
-  <script src="products-data.js" defer></script>
   <script src="store.js" defer></script>
   <script src="admin.js" defer></script>
   <script src="script.js" defer></script>
-  <script src="christmas.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ClothingStore",
+    "name": "Profound Clad",
+    "slogan": "Dress Better, Feel Greater",
+    "telephone": "+254722583659",
+    "address": { "@type": "PostalAddress", "addressLocality": "Thika", "addressCountry": "KE" }
+  }
+  </script>
 </head>
 <body>
-  <div class="announcement"><span>Made for the people who care.</span><span>Countrywide delivery <b>↗</b><i></i> Bulk orders? Request a tailored team quote.</span></div>
-  <header>
-    <a class="brand" href="#home" aria-label="EMA Agencies home"><span class="brand-mark">✚</span><span>EMA<span class="brand-small">AGENCIES</span></span></a>
-    <nav aria-label="Main navigation"><a class="active" href="#home">Home</a><a href="#collection">Our collection</a><a href="#about">About us</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></nav>
-    <a class="header-order" href="https://wa.me/254721634476?text=Hi%20EMA%20Agencies!%20I%27d%20like%20to%20request%20a%20quote." target="_blank" rel="noopener">Request quote <span>↗</span></a>
-    <button class="admin-entry" id="admin-open" type="button" aria-haspopup="dialog" title="Admin sign in">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7.7a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="15.2" r="1.5" fill="currentColor"/></svg>
-      <span>Admin</span>
-    </button>
-    <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
-  </header>
-  <main>
-    <section class="hero section-width" id="home">
-      <div class="hero-copy">
-        <div class="eyebrow"><span></span> FOR THE EVERYDAY HEALTHCARE HERO</div>
-        <h1>You care for others.<br>We’ve got<br>you <em>covered.</em><span class="heading-star">✳</span></h1>
-        <p>Comfort that keeps up. Quality you can count on.<br>Medical wear made for your long shifts, big moments,<br class="desktop-break"> and everything in between.</p>
-        <div class="hero-actions">
-          <a class="button primary" href="#collection">Explore the collection <span>↗</span></a>
-          <a class="text-link" href="https://wa.me/254721634476?text=Hi%20EMA%20Agencies!%20I%27d%20like%20help%20choosing%20medical%20wear." target="_blank" rel="noopener">Chat with us <span>↗</span></a>
-        </div>
-        <div class="hero-proof">
-          <span class="proof-icon">✓</span><span>Ready for your shift.<br><strong>Individual &amp; team quotes.</strong></span>
-          <span class="proof-line"></span>
-          <span class="kenya-dot">●</span><span>Proudly serving<br><strong>Kenya’s care community</strong></span>
-        </div>
-      </div>
-      <div class="hero-visual">
-        <img class="hero-photo" src="products/WhatsApp%20Image%202026-11-26%20at%2018.45.38%20(3).jpeg" alt="Navy Heartbeat Cargo Scrub Set by EMA Agencies">
-        <span class="image-label"><span class="tiny-dot"></span> CARE LOOKS GOOD ON YOU</span>
-        <div class="slideshow" aria-label="Collection highlights">
-          <img id="slide-image" src="products/WhatsApp%20Image%202026-11-26%20at%2018.38.19%20(1).jpeg" alt="Maroon Heartbeat Scrub Set from EMA Agencies">
-          <div>
-            <span id="slide-kicker">THE EVERYDAY ESSENTIAL</span>
-            <strong id="slide-title">Made to move with you.</strong>
-            <div class="slide-dots"><i class="selected"></i><i></i><i></i></div>
-          </div>
-          <button id="slide-next" aria-label="Next collection highlight">↗</button>
-        </div>
-      </div>
-    </section>
+  <!-- Icons used across the page -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4.5 3.5h4l1.7 4.6-2.1 1.6a13 13 0 0 0 6.2 6.2l1.6-2.1 4.6 1.7v4a1.5 1.5 0 0 1-1.6 1.5A17 17 0 0 1 3 5.1a1.5 1.5 0 0 1 1.5-1.6Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M3 12h18m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M3.5 7.5h4L9 5h6l1.5 2.5h4V19h-17z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  </svg>
 
-    <div class="shop-strip"><span>MEDICAL WEAR</span><b>✳</b><span>LAB COATS</span><b>✳</b><span>PROTECTIVE EQUIPMENT</span><b>✳</b><span>MEDICAL FOOTWEAR</span><b>✳</b><span>COUNTRYWIDE DELIVERY</span></div>
+  <a class="skip-link" href="#shop">Skip to the shop</a>
 
-    <div class="benefits section-width">
-      <div><span>♧</span><p><strong>Comfort, all shift long</strong><small>Move freely. Feel your best.</small></p></div>
-      <div><span>◇</span><p><strong>Quality that works hard</strong><small>Made for your everyday demands.</small></p></div>
-      <div><span>♧</span><p><strong>Delivered countrywide</strong><small>From our door to yours, across Kenya.</small></p></div>
-      <div><span>↗</span><p><strong>More for your team</strong><small>Tailored quotes on bulk orders.</small></p></div>
+  <div class="topbar" role="region" aria-label="Contact details">
+    <span>Thika Town ladies’ boutique</span>
+    <a href="tel:+254722583659"><span class="topbar-label">Call / WhatsApp</span> 0722 583 659</a>
+  </div>
+
+  <header class="site-header">
+    <a class="logo" href="#top" aria-label="Profound Clad, back to the top">
+      <img src="assets/brand/logo-header.webp" width="547" height="128" alt="Profound Clad">
+    </a>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <a href="#shop" data-shop="clothes">Clothes</a>
+      <a href="#shop" data-shop="bags">Bags</a>
+      <a href="#shop" data-shop="jewellery">Jewellery</a>
+      <a href="#shop" data-shop="shoes">Shoes</a>
+      <a href="#order">How to order</a>
+      <a href="#contact">Contact</a>
+      <button class="nav-admin" type="button" data-admin-open>Admin sign in</button>
+    </nav>
+    <div class="header-actions">
+      <button class="header-admin" type="button" data-admin-open>Admin</button>
+      <a class="button button-pink header-whatsapp" data-whatsapp href="https://wa.me/254722583659" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp</a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false"><span class="menu-bars" aria-hidden="true"></span><span class="menu-label">Menu</span></button>
     </div>
+  </header>
 
-    <section class="collection section-width" id="collection">
-      <div class="section-heading">
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <picture class="hero-photo">
+        <source media="(max-width: 760px)" srcset="assets/photos/hero-tall.webp" width="896" height="1200">
+        <img src="assets/photos/hero-wide.webp" width="1920" height="1072" fetchpriority="high" alt="A woman in profile wearing gold earrings and a pink satin gown that sweeps across a black studio.">
+      </picture>
+      <div class="hero-sheen" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <h1 id="hero-title"><span class="line"><span>Dress better,</span></span> <span class="line"><span>feel greater.</span></span></h1>
+        <p>Clothes, bags, jewellery and shoes for ladies, from our boutique in Thika Town.</p>
+        <div class="hero-actions">
+          <a class="button button-pink" href="#shop" data-shop="all">Shop now</a>
+          <a class="button button-line" data-whatsapp href="https://wa.me/254722583659" target="_blank" rel="noopener">WhatsApp us</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="covers" aria-label="Shop by category">
+      <a class="cover cover-clothes" href="#shop" data-shop="clothes">
+        <img src="assets/photos/clothes.webp" srcset="assets/photos/clothes-480.webp 480w, assets/photos/clothes.webp 960w" sizes="(max-width: 760px) 50vw, 25vw" width="960" height="1280" alt="">
+        <span class="cover-title">Clothes</span>
+        <svg class="cover-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
+      <a class="cover cover-bags" href="#shop" data-shop="bags">
+        <img src="assets/photos/bags.webp" srcset="assets/photos/bags-480.webp 480w, assets/photos/bags.webp 960w" sizes="(max-width: 760px) 50vw, 25vw" width="960" height="1280" alt="">
+        <span class="cover-title">Bags</span>
+        <svg class="cover-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
+      <a class="cover cover-jewellery" href="#shop" data-shop="jewellery">
+        <img src="assets/photos/jewellery.webp" srcset="assets/photos/jewellery-480.webp 480w, assets/photos/jewellery.webp 960w" sizes="(max-width: 760px) 50vw, 25vw" width="960" height="1280" alt="">
+        <span class="cover-title">Jewellery</span>
+        <svg class="cover-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
+      <a class="cover cover-shoes" href="#shop" data-shop="shoes">
+        <img src="assets/photos/shoes.webp" srcset="assets/photos/shoes-480.webp 480w, assets/photos/shoes.webp 960w" sizes="(max-width: 760px) 50vw, 25vw" width="960" height="1280" alt="">
+        <span class="cover-title">Shoes</span>
+        <svg class="cover-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </a>
+    </section>
+
+    <!-- Filled by store.js: loading, products, empty shop, empty category, or connection problem. -->
+    <section class="shop" id="shop" aria-labelledby="shop-title" data-state="loading">
+      <div class="shop-head">
         <div>
-          <div class="eyebrow">YOUR SHIFT. YOUR STYLE.</div>
-          <h2>On duty.<br><span>In your element.</span></h2>
+          <h2 id="shop-title">In the shop</h2>
+          <p class="shop-intro">Tap a piece to see it up close, then order it on WhatsApp.</p>
         </div>
-        <p>Your workwear, uniforms &amp; custom sashes, all in one place.<br><strong>Request a quote on any item. Delivered across Kenya.</strong></p>
+        <div class="filters" id="filters" role="group" aria-label="Filter by category" hidden></div>
       </div>
-      <div class="collection-tools">
-        <div class="filters" aria-label="Filter collections">
-          <button type="button" class="selected" data-filter="all" aria-pressed="true">Shop all <span>44</span></button>
-          <button type="button" data-filter="scrubs" aria-pressed="false">Medical wear <span></span></button>
-          <button type="button" data-filter="coats" aria-pressed="false">Lab coats <span></span></button>
-          <button type="button" data-filter="ppe" aria-pressed="false">PPE <span></span></button>
-          <button type="button" data-filter="footwear" aria-pressed="false">Footwear <span></span></button>
-          <button type="button" data-filter="school" aria-pressed="false">School uniforms <span></span></button>
-          <button type="button" data-filter="graduation" aria-pressed="false">Graduation sashes <span></span></button>
-        </div>
-        <div class="collection-side">
-          <span class="admin-offline" id="admin-offline" hidden>Catalogue offline — changes can’t be saved</span>
-          <span class="collection-note" id="product-count" role="status">SHOWING 44 PRODUCTS</span>
-          <button type="button" class="admin-add" id="admin-add" hidden>+ Add product</button>
+      <p class="visually-hidden" id="shop-status" role="status"></p>
+      <div class="grid" id="products-grid"></div>
+      <div class="shop-note" id="shop-note" hidden>
+        <h3></h3>
+        <p></p>
+        <button class="button button-black" id="shop-note-action" type="button"></button>
+      </div>
+      <div class="shop-empty" id="shop-empty" hidden>
+        <picture>
+          <source media="(max-width: 760px)" srcset="assets/photos/rail.webp" width="900" height="600">
+          <img src="assets/photos/rail-wide.webp" width="1600" height="720" loading="lazy" alt="An empty clothes rail tied with a pink satin bow.">
+        </picture>
+        <div class="shop-empty-copy">
+          <h2>New pieces are on the way</h2>
+          <p data-visitor-only>We’re filling the rail. WhatsApp us to ask what’s in the boutique today.</p>
+          <p data-admin-only>Customers see “New pieces are on the way” until you add something. New products show here straight away.</p>
+          <a class="button button-black" data-visitor-only data-whatsapp href="https://wa.me/254722583659" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>Ask on WhatsApp</a>
+          <button class="button button-black" type="button" data-admin-only data-add-product>Add your first product</button>
         </div>
       </div>
-      <div class="products" id="products-grid"></div>
-      <p class="collection-empty" id="collection-empty" hidden></p>
-      <p class="collection-disclaimer">All items are available for individual and team orders across Kenya. Click Request Quote on any product to confirm sizes, colours, custom embroidery or logo branding, tailored quotes and delivery timelines on WhatsApp.</p>
+      <noscript><p class="noscript">Turn on JavaScript to see the shop, or call or WhatsApp us on 0722 583 659.</p></noscript>
     </section>
 
-    <section class="bulk section-width">
-      <div class="bulk-symbol">✳</div>
-      <div>
-        <div class="eyebrow">BETTER TOGETHER. BETTER VALUE.</div>
-        <h2>One team. A perfect fit.</h2>
-        <p>Outfitting a clinic, hospital or class? Request a custom quote for bulk orders and team branding.</p>
-      </div>
-      <a class="button cream" href="https://wa.me/254721634476?text=Hi%20EMA!%20I%27d%20like%20a%20bulk%20quote%20for%20my%20team." target="_blank" rel="noopener">Get a team quote <span>↗</span></a>
+    <section class="order" id="order" aria-labelledby="order-title">
+      <h2 id="order-title">How to order</h2>
+      <ol>
+        <li><h3>Pick your piece</h3><p>Browse the shop and tap the one you love.</p></li>
+        <li><h3>Send it to us</h3><p>The order button opens WhatsApp with the item already written in.</p></li>
+        <li><h3>Make it yours</h3><p>We confirm the size and price. Collect it in Thika Town, or ask us about delivery.</p></li>
+      </ol>
     </section>
 
-    <section class="about section-width" id="about">
-      <div class="about-art">
-        <img src="products/WhatsApp%20Image%202026-11-26%20at%2018.45.44%20(2).jpeg" alt="Healthcare professionals wearing EMA Agencies white lab coats and scrubs" loading="lazy">
-        <div class="about-badge">FOR THE PEOPLE<br>BEHIND THE CARE.<span>EMA AGENCIES</span></div>
-      </div>
-      <div class="about-copy">
-        <div class="eyebrow">A LITTLE ABOUT EMA</div>
-        <h2>Your work matters.<br><span>What you wear should too.</span></h2>
-        <p>At EMA Agencies, we supply medical wear and healthcare uniforms, lab and doctors’ coats, personal protective equipment, medical footwear, school uniforms, and custom graduation sashes.</p>
-        <p>We help healthcare professionals, students and teams find practical workwear for their everyday needs—with tailored quotes for individual and bulk orders, custom branding options, and delivery across Kenya.</p>
-        <div class="about-checks"><span>✓ Essentials under one roof</span><span>✓ Personal help with your quote</span><span>✓ Individual &amp; team orders</span><span>✓ Countrywide delivery</span></div>
-        <a class="text-link" href="#contact">Let’s find your fit <span>↗</span></a>
-      </div>
-    </section>
-
-    <section class="reviews" id="reviews">
-      <div class="section-width">
-        <div class="section-heading">
-          <div>
-            <div class="eyebrow">REAL PEOPLE. HONEST FEEDBACK.</div>
-            <h2>Good care deserves<br><span>a good experience.</span></h2>
-          </div>
-          <div class="review-controls"><button id="review-pause" aria-label="Pause rotating information">Ⅱ</button><span>YOUR EXPERIENCE MATTERS</span></div>
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="contact-inner">
+        <h2 id="contact-title">Call or WhatsApp</h2>
+        <a class="contact-number" href="tel:+254722583659">0722 583 659</a>
+        <p>Find us in Thika Town.</p>
+        <div class="contact-actions">
+          <a class="button button-black" data-whatsapp href="https://wa.me/254722583659" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>WhatsApp us</a>
+          <a class="button button-white" href="tel:+254722583659"><svg aria-hidden="true"><use href="#i-phone"/></svg>Call us</a>
         </div>
-        <div class="review-cards" aria-live="off"></div>
-        <div class="review-footer"><span>We only publish authentic feedback with permission. No invented reviews or verification badges.</span><a class="text-link" href="https://wa.me/254721634476?text=Hi%20EMA!%20I%27d%20like%20to%20share%20feedback%20on%20my%20order." target="_blank" rel="noopener">Share your experience ↗</a></div>
-      </div>
-    </section>
-
-    <section class="contact section-width" id="contact">
-      <div>
-        <div class="eyebrow">YOUR NEXT GREAT SHIFT STARTS HERE</div>
-        <h2>Let’s get you<br><em>covered.</em> <span>↗</span></h2>
-        <p>Need help with sizes, availability or a team quote?<br>A conversation is all it takes.</p>
-        <a class="button primary" href="https://wa.me/254721634476?text=Hi%20EMA%20Agencies!%20I%27d%20like%20to%20request%20a%20quote." target="_blank" rel="noopener">Request a quote <span>↗</span></a>
-      </div>
-      <div class="contact-details">
-        <a href="tel:+254721634476"><span>01 / CALL US</span><strong>+254 721 634476 <b>↗</b></strong></a>
-        <a href="https://wa.me/254721634476?text=Hi%20EMA%20Agencies!%20I%27d%20like%20to%20request%20a%20quote." target="_blank" rel="noopener"><span>02 / WHATSAPP US</span><strong>Your quote is a chat away <b>↗</b></strong></a>
-        <div><span>03 / WHERE WE DELIVER</span><strong>Across Kenya. To your doorstep.</strong><p>Ask us about delivery timelines and options for your location.</p></div>
       </div>
     </section>
   </main>
-  <footer>
-    <div class="footer-main section-width">
-      <a class="brand" href="#home"><span class="brand-mark">✚</span><span>EMA<span class="brand-small">AGENCIES</span></span></a>
-      <p>Wear confidence. Deliver care.</p>
-      <a href="#collection">Explore the collection ↗</a>
-      <a href="#home">Back to top ↑</a>
-    </div>
-    <div class="footer-bottom section-width"><span>© <span id="year"></span> EMA Agencies. All rights reserved.</span><span>Medical wear. Real care. Countrywide.</span><span>Made for Kenya <span class="flag">▰</span></span></div>
-  </footer>
-  <a class="floating-whatsapp" href="https://wa.me/254721634476?text=Hi%20EMA%20Agencies!%20I%27d%20like%20to%20request%20a%20quote." target="_blank" rel="noopener" aria-label="Request a quote on WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M26 15.5a10.5 10.5 0 0 1-15.7 9.1L5 26l1.4-5.1A10.5 10.5 0 1 1 26 15.5Z"/><path fill="currentColor" d="M12 10c-2-1-3 3-1 6s6 6 8 4 1-3 0-3l-2-1-1 2c-2-1-4-3-4-4l1-1z"/></svg><span>Request Quote</span></a>
 
-  <!-- ================= ADMIN MODE ================= -->
-  <div class="admin-bar" id="admin-bar" hidden>
-    <span class="admin-bar-dot" aria-hidden="true"></span>
-    <span class="admin-bar-text">Admin mode</span>
-    <button type="button" id="admin-logout">Log out <span aria-hidden="true">↗</span></button>
+  <footer class="site-footer">
+    <img class="footer-emblem" src="assets/brand/emblem.webp" width="396" height="360" loading="lazy" alt="">
+    <img class="footer-tagline" src="assets/brand/tagline.webp" width="560" height="103" loading="lazy" alt="Dress Better, Feel Greater">
+    <nav aria-label="Footer">
+      <a href="#shop" data-shop="clothes">Clothes</a>
+      <a href="#shop" data-shop="bags">Bags</a>
+      <a href="#shop" data-shop="jewellery">Jewellery</a>
+      <a href="#shop" data-shop="shoes">Shoes</a>
+      <button type="button" data-admin-open>Admin sign in</button>
+    </nav>
+    <p>© <span id="year">2026</span> Profound Clad, Thika Town</p>
+  </footer>
+
+  <a class="float-whatsapp" data-whatsapp data-visitor-only href="https://wa.me/254722583659" target="_blank" rel="noopener" aria-label="Chat with Profound Clad on WhatsApp"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg></a>
+
+  <!-- One product, up close -->
+  <dialog class="dialog item-dialog" id="item-dialog" aria-labelledby="item-name">
+    <button class="icon-button dialog-close" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div class="item-photo"><img id="item-photo" alt=""></div>
+    <div class="item-details">
+      <p class="tag" id="item-tag" hidden></p>
+      <h2 id="item-name"></h2>
+      <p class="item-price" id="item-price"></p>
+      <p class="item-description" id="item-description"></p>
+      <dl>
+        <div id="item-sizes-row"><dt>Sizes</dt><dd id="item-sizes"></dd></div>
+        <div><dt>Code</dt><dd id="item-code"></dd></div>
+      </dl>
+      <a class="button button-pink" id="item-order" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>Order on WhatsApp</a>
+    </div>
+  </dialog>
+
+  <!-- ===================== Admin ===================== -->
+  <div class="admin-bar" id="admin-bar" role="region" aria-label="Admin tools" data-admin-only>
+    <strong>Admin mode</strong>
+    <button class="button button-pink" type="button" data-add-product>Add product</button>
+    <button class="button button-line" type="button" id="admin-logout">Log out</button>
   </div>
 
-  <dialog class="admin-dialog" id="admin-login" aria-labelledby="admin-login-title">
-    <form class="admin-dialog-inner" id="admin-login-form" novalidate>
-      <div class="admin-dialog-head">
-        <span class="admin-kicker">EMA AGENCIES · ADMIN</span>
-        <button class="admin-close" type="button" data-admin-close aria-label="Close sign in">×</button>
+  <dialog class="dialog form-dialog form-dialog-small" id="login-dialog" aria-labelledby="login-title">
+    <button class="icon-button dialog-close" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    <form id="login-form" novalidate>
+      <h2 id="login-title">Admin sign in</h2>
+      <p class="form-intro">Sign in to add, edit or remove products.</p>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <div class="password-row">
+          <input id="login-password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+          <button type="button" id="login-show" aria-pressed="false">Show</button>
+        </div>
       </div>
-      <h2 id="admin-login-title">Enter the admin password</h2>
-      <p class="admin-sub">No username needed. This unlocks editing on the live storefront.</p>
-      <label class="admin-field">
-        <span>Password</span>
-        <span class="admin-password-wrap">
-          <input id="admin-password" type="password" name="password" autocomplete="current-password" placeholder="Admin password" spellcheck="false">
-          <button type="button" id="admin-password-toggle">Show</button>
-        </span>
-      </label>
-      <p class="admin-error" id="admin-login-error" role="alert" hidden></p>
-      <div class="admin-actions">
-        <button class="admin-secondary" type="button" data-admin-close>Cancel</button>
-        <button class="button primary admin-submit" id="admin-login-submit" type="submit">Unlock dashboard <span>↗</span></button>
-      </div>
-      <p class="admin-hint">Signed in for this browser tab only. You can log out any time with the floating button.</p>
+      <p class="form-error" id="login-error" role="alert" hidden></p>
+      <button class="button button-pink button-wide" type="submit">Sign in</button>
     </form>
   </dialog>
 
-  <dialog class="admin-dialog admin-dialog-wide" id="admin-product" aria-labelledby="admin-product-title">
-    <form class="admin-dialog-inner" id="admin-product-form" novalidate>
-      <div class="admin-dialog-head">
-        <span class="admin-kicker" id="admin-product-kicker">NEW LISTING</span>
-        <button class="admin-close" type="button" data-admin-close aria-label="Close product form">×</button>
-      </div>
-      <h2 id="admin-product-title">Add a product</h2>
-      <p class="admin-sub">Changes appear on the storefront the moment you save.</p>
+  <dialog class="dialog form-dialog" id="product-dialog" aria-labelledby="product-title">
+    <button class="icon-button dialog-close" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    <form id="product-form" novalidate>
+      <h2 id="product-title">Add a product</h2>
 
-      <div class="admin-grid">
-        <label class="admin-field">
-          <span>Product code *</span>
-          <input id="admin-code" type="text" placeholder="EMA-045" autocomplete="off" spellcheck="false">
-        </label>
-        <label class="admin-field">
-          <span>Product name *</span>
-          <input id="admin-name" type="text" placeholder="Navy Heartbeat Cargo Scrub Set" autocomplete="off">
-        </label>
-        <label class="admin-field admin-span-2">
-          <span>Description</span>
-          <textarea id="admin-description" rows="3" placeholder="What makes this item worth ordering?"></textarea>
-        </label>
-        <label class="admin-field">
-          <span>Card category label *</span>
-          <input id="admin-category-label" type="text" list="admin-category-labels" placeholder="MEDICAL WEAR &amp; UNIFORMS" autocomplete="off">
-          <datalist id="admin-category-labels"></datalist>
-        </label>
-        <label class="admin-field">
-          <span>Badge (optional)</span>
-          <input id="admin-tag" type="text" placeholder="SIGNATURE SET" autocomplete="off">
-        </label>
-
-        <div class="admin-field admin-span-2">
-          <span>Product photo URL *</span>
-          <input id="admin-image-url" type="text" placeholder="https://…/photo.jpg or products/photo.jpeg" autocomplete="off" spellcheck="false">
-          <select id="admin-image-pick" aria-label="Reuse an existing photo"></select>
-          <span class="admin-help">Upload the photo to Storage (or any public host) and paste the link — or reuse a photo already on this site.</span>
-          <img id="admin-image-preview" class="admin-image-preview" alt="Preview of the product photo" hidden>
+      <div class="product-form-columns">
+        <div class="field photo-field">
+          <input class="visually-hidden" id="product-photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <label class="photo-drop" for="product-photo">
+            <img id="product-preview" alt="The product photo you chose" hidden>
+            <span class="photo-prompt"><svg aria-hidden="true"><use href="#i-camera"/></svg><span id="photo-prompt-text">Add a photo</span></span>
+          </label>
+          <details class="photo-link">
+            <summary>Use a photo link instead</summary>
+            <label class="visually-hidden" for="product-photo-link">Photo link</label>
+            <input id="product-photo-link" type="url" inputmode="url" placeholder="https://…" autocomplete="off" spellcheck="false">
+          </details>
         </div>
 
-        <label class="admin-field">
-          <span>Photo crop</span>
-          <select id="admin-image-fit">
-            <option value="fit-top">Top focus (default)</option>
-            <option value="fit-center">Centre</option>
-            <option value="fit-contain">Show the whole image</option>
-            <option value="fit-crop-screenshot">Crop screenshot edges</option>
-          </select>
-        </label>
-        <label class="admin-field">
-          <span>Sort order</span>
-          <input id="admin-sort-order" type="number" step="1" min="0" value="100">
-        </label>
-
-        <fieldset class="admin-field admin-span-2 admin-checks">
-          <legend>Collection categories *</legend>
-          <label><input type="checkbox" name="admin-category" value="scrubs"><span>Medical wear</span></label>
-          <label><input type="checkbox" name="admin-category" value="coats"><span>Lab coats</span></label>
-          <label><input type="checkbox" name="admin-category" value="ppe"><span>PPE</span></label>
-          <label><input type="checkbox" name="admin-category" value="footwear"><span>Footwear</span></label>
-          <label><input type="checkbox" name="admin-category" value="school"><span>School uniforms</span></label>
-          <label><input type="checkbox" name="admin-category" value="graduation"><span>Graduation sashes</span></label>
-        </fieldset>
-
-        <label class="admin-field admin-span-2">
-          <span>Card footnote</span>
-          <input id="admin-note" type="text" value="Sizes &amp; availability on request">
-        </label>
-        <label class="admin-check admin-span-2">
-          <input id="admin-is-active" type="checkbox" checked>
-          <span>Visible on the storefront</span>
-        </label>
+        <div class="product-form-main">
+          <div class="field">
+            <label for="product-name">Name</label>
+            <input id="product-name" type="text" maxlength="120" placeholder="Pink satin dress" autocomplete="off">
+          </div>
+          <fieldset class="field">
+            <legend>Category</legend>
+            <div class="choice-row">
+              <label><input type="radio" name="category" value="clothes"><span>Clothes</span></label>
+              <label><input type="radio" name="category" value="bags"><span>Bags</span></label>
+              <label><input type="radio" name="category" value="jewellery"><span>Jewellery</span></label>
+              <label><input type="radio" name="category" value="shoes"><span>Shoes</span></label>
+            </div>
+          </fieldset>
+          <div class="field-pair">
+            <div class="field">
+              <label for="product-price">Price <span class="optional">optional</span></label>
+              <input id="product-price" type="text" inputmode="numeric" placeholder="KSh 2,500" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="product-sizes">Sizes <span class="optional">optional</span></label>
+              <input id="product-sizes" type="text" maxlength="120" placeholder="S, M, L" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label for="product-description">Description <span class="optional">optional</span></label>
+            <textarea id="product-description" rows="3" maxlength="1200" placeholder="Fabric, fit, colours"></textarea>
+          </div>
+          <details class="more-options">
+            <summary>More options</summary>
+            <div class="field-pair">
+              <div class="field">
+                <label for="product-tag">Label on the photo</label>
+                <input id="product-tag" type="text" maxlength="24" placeholder="New in" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="product-fit">Photo position</label>
+                <select id="product-fit">
+                  <option value="top">Keep the top in view</option>
+                  <option value="center">Centre it</option>
+                  <option value="whole">Show the whole photo</option>
+                </select>
+              </div>
+            </div>
+            <label class="check"><input id="product-pinned" type="checkbox"><span>Show first in the shop</span></label>
+            <label class="check"><input id="product-active" type="checkbox" checked><span>Visible to customers</span></label>
+          </details>
+        </div>
       </div>
 
-      <p class="admin-error" id="admin-product-error" role="alert" hidden></p>
-      <div class="admin-actions">
-        <button class="admin-secondary" type="button" data-admin-close>Cancel</button>
-        <button class="button primary admin-submit" id="admin-product-submit" type="submit">Publish product <span>↗</span></button>
+      <div class="form-foot">
+        <p class="form-error" id="product-error" role="alert" hidden></p>
+        <button class="button button-pink" id="product-submit" type="submit">Add to shop</button>
       </div>
     </form>
   </dialog>
 
-  <dialog class="admin-dialog admin-dialog-small" id="admin-confirm" aria-labelledby="admin-confirm-title">
-    <div class="admin-dialog-inner">
-      <div class="admin-dialog-head">
-        <span class="admin-kicker">PLEASE CONFIRM</span>
-        <button class="admin-close" type="button" data-admin-close aria-label="Close confirmation">×</button>
+  <dialog class="dialog form-dialog form-dialog-small" id="delete-dialog" aria-labelledby="delete-title">
+    <form method="dialog">
+      <h2 id="delete-title">Delete this product?</h2>
+      <p class="form-intro" id="delete-text"></p>
+      <div class="form-actions">
+        <button class="button button-outline" value="keep">Keep it</button>
+        <button class="button button-black" value="delete">Delete</button>
       </div>
-      <h2 id="admin-confirm-title">Delete this product?</h2>
-      <p class="admin-sub" id="admin-confirm-text"></p>
-      <div class="admin-actions">
-        <button class="admin-secondary" type="button" id="admin-confirm-no">Keep it</button>
-        <button class="admin-danger" type="button" id="admin-confirm-yes">Delete product</button>
-      </div>
-    </div>
+    </form>
   </dialog>
 
-  <div class="admin-toast" id="admin-toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
 </body>
 </html>
